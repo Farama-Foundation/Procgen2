@@ -1,4 +1,4 @@
-sphinx
+sphinx>=9
 sphinx-autobuild
 myst-parser
-celshast
+celshast>=0.0.4
