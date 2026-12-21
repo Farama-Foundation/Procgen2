@@ -2,3 +2,5 @@ sphinx>=9
 sphinx-autobuild
 myst-parser
 celshast>=0.0.4
+sphinx-sitemap>=2.6
+sphinx-markdown-builder>=0.6

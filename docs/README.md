@@ -44,3 +44,19 @@ To add a new sidebar section, add another `toctree` block with its own `:caption
 - Every push to `main` builds the site and deploys it to <https://procgen2.farama.org/main/>.
 - Pushing a version tag (e.g. `v0.1.0`) deploys that version to `/v0.1.0/` and to the site root. Alpha tags (containing `a`) only deploy to their own folder.
 - To build a version manually, run the **Manual Docs Versioning** workflow from the Actions tab.
+
+## Agent and LLM support
+
+The site publishes a Markdown copy of each page alongside the HTML. Each HTML
+page links to its Markdown copy in the same version. Canonical URLs and
+`sitemap.xml` point to the latest release. Sphinx copies `robots.txt` and
+`llms.txt` from `_extra/` to the output root. Update the links in
+`_extra/llms.txt` when adding or renaming pages.
+
+To reproduce the deployment build from the repository root on Linux, run
+
+```bash
+sphinx-build -b dirhtml docs _build
+sphinx-build -b markdown -d _build/.doctrees docs _build_md
+(cd _build_md && find . -name '*.md' -exec cp --parents -t ../_build {} +)
+```

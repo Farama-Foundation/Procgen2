@@ -1,0 +1,15 @@
+# Procgen2
+
+> Procgen2 is a community rewrite of OpenAI's Procgen benchmark for reinforcement learning. Its procedurally generated games expose the Gymnasium API through CEnv.
+
+Build the games from source with CMake, SDL3 and SDL3_image. Each game compiles to a shared library under build/games/<game>/. Load the library from Python with cenv.cenv.CEnv.
+
+## Documentation
+
+- [Overview](index.md): Project goals, status and citation.
+- [Development](development.md): Build the games, load a game in Python and implement a new environment.
+
+## Optional
+
+- [Source code](https://github.com/Farama-Foundation/Procgen2)
+- [CEnv usage guide](https://github.com/Farama-Foundation/Procgen2/blob/main/cenv/USAGE_GUIDE.md)

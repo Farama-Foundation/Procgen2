@@ -14,6 +14,7 @@ author = "Farama Foundation"
 extensions = [
     "sphinx.ext.githubpages",
     "myst_parser",
+    "sphinx_sitemap",
 ]
 
 templates_path = ["_templates"]
@@ -46,3 +47,39 @@ html_theme_options = {
 html_static_path = ["_static"]
 html_favicon = "_static/img/favicon.svg"
 html_css_files = []
+
+html_extra_path = ["_extra"]
+site_url = html_baseurl.rstrip("/") + "/"
+sitemap_url_scheme = "{link}"
+sitemap_excludes = ["404/", "search/", "genindex/", "py-modindex/", "_modules/*"]
+markdown_uri_doc_suffix = ".md"
+
+
+def add_agent_links(app, pagename, templatename, context, doctree):
+    """Canonical URLs point to the latest release, Markdown stays in this version."""
+    if app.builder.name != "dirhtml" or pagename == "404":
+        return
+
+    context["pageurl"] = site_url + app.builder.get_target_uri(pagename)
+    if pagename in app.env.found_docs:
+        href = context["pathto"](f"{pagename}.md", 1)
+        context["metatags"] = context.get("metatags", "") + (
+            f'\n<link rel="alternate" type="text/markdown" href="{href}" />'
+        )
+
+
+def register_markdown_directives(app):
+    # Celshast only registers the homepage directives for HTML builders.
+    if app.builder.name == "markdown":
+        from celshast.farama_directives import (
+            FaramaProjectHeadingDirective,
+            FaramaProjectLogoDirective,
+        )
+
+        app.add_directive("project-logo", FaramaProjectLogoDirective)
+        app.add_directive("project-heading", FaramaProjectHeadingDirective)
+
+
+def setup(app):
+    app.connect("builder-inited", register_markdown_directives)
+    app.connect("html-page-context", add_agent_links)
