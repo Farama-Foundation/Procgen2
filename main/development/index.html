@@ -384,6 +384,24 @@ cmake<span class="w"> </span>--build<span class="w"> </span>.
 <h2>Implementing a game<a class="headerlink" href="#implementing-a-game" title="Link to this heading">¶</a></h2>
 <p>New games should roughly mimic the structure and style of the Coinrun implementation, which uses an Entity Component System (ECS). See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md">development guide</a> for a walkthrough.</p>
 </section>
+<section id="running-the-ci-checks-locally">
+<h2>Running the CI checks locally<a class="headerlink" href="#running-the-ci-checks-locally" title="Link to this heading">¶</a></h2>
+<p>From the repository root, with SDL3 and SDL3_image installed, build the two
+registered games in the directories used by the Gymnasium wrappers. Run the
+following commands in an activated Python 3.11+ virtual environment. Procgen2
+requires NumPy 2.1 or newer.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="k">for</span><span class="w"> </span>game<span class="w"> </span><span class="k">in</span><span class="w"> </span>coinrun<span class="w"> </span>climber<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>cmake<span class="w"> </span>-S<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">"</span><span class="w"> </span>-B<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+<span class="w">    </span>cmake<span class="w"> </span>--build<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>--parallel
+<span class="k">done</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span><span class="s1">'pytest&gt;=8'</span><span class="w"> </span>pre-commit
+<span class="nv">SDL_VIDEO_DRIVER</span><span class="o">=</span>dummy<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest
+pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
+</pre></div>
+</div>
+<p>CI also tests the full development install (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[dev]'</span></code>)
+and compiles all seven games using the root CMake project described above.</p>
+</section>
 </section>
 
           </article>
@@ -451,6 +469,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>.
 <li><a class="reference internal" href="#loading-a-game-from-python">Loading a game from Python</a></li>
 <li><a class="reference internal" href="#cenv">CEnv</a></li>
 <li><a class="reference internal" href="#implementing-a-game">Implementing a game</a></li>
+<li><a class="reference internal" href="#running-the-ci-checks-locally">Running the CI checks locally</a></li>
 </ul>
 </li>
 </ul>
