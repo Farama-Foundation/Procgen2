@@ -42,14 +42,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Cover both ends of the supported range on PRs and fill in on main and tags.
-        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.9","3.11","3.14"]' || '["3.9","3.10","3.11","3.12","3.13","3.14"]') }}
-        numpy: ['<2', '>=2']
-        exclude:
-          - python: '3.13'
-            numpy: '<2'
-          - python: '3.14'
-            numpy: '<2'
+        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
+        install: [dev]
+        include:
+          - python: '3.11'
+            install: minimal
+            numpy: numpy==2.1.0
+          - python: '3.15'
+            install: minimal
+            numpy: numpy
     env:
       SDL_VIDEO_DRIVER: dummy
     steps:
@@ -68,5 +69,9 @@ jobs:
       - name: Install Procgen2 and test dependencies
         run: |
           uv venv
-          uv pip install -e . 'pytest>=8' 'numpy${{ matrix.numpy }}'
+          if [[ "${{ matrix.install }}" == "dev" ]]; then
+            uv pip install -e '.[dev]'
+          else
+            uv pip install -e . 'pytest>=8' '${{ matrix.numpy }}'
+          fi
       - run: .venv/bin/python -m pytest

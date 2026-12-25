@@ -42,7 +42,8 @@ New games should roughly mimic the structure and style of the Coinrun implementa
 
 From the repository root, with SDL3 and SDL3_image installed, build the two
 registered games in the directories used by the Gymnasium wrappers. Run the
-following commands in an activated Python virtual environment.
+following commands in an activated Python 3.11+ virtual environment. Procgen2
+requires NumPy 2.1 or newer.
 
 ```bash
 for game in coinrun climber; do
@@ -54,4 +55,5 @@ SDL_VIDEO_DRIVER=dummy python -m pytest
 pre-commit run --all-files
 ```
 
-CI also compiles all seven games using the root CMake project described above.
+CI also tests the full development install (`python -m pip install -e '.[dev]'`)
+and compiles all seven games using the root CMake project described above.
