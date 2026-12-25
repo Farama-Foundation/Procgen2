@@ -47,4 +47,5 @@ development
 
 GitHub <https://github.com/Farama-Foundation/Procgen2>
 Contribute to the Docs <https://github.com/Farama-Foundation/Procgen2/blob/main/docs/README.md>
+Farama Discord <https://discord.gg/PfR7a79FpQ>
 ```
