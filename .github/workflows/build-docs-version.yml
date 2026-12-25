@@ -1,20 +1,90 @@
 name: Docs Versioning
+
 on:
   push:
-    tags:
-      - 'v?*.*.*'
+    tags: ['v*.*.*', '[0-9]*.*.*']
+  # A tag can precede its PyPI upload, or be created by another workflow.
+  schedule:
+    - cron: '29 * * * *'
+  workflow_dispatch:
+  workflow_call:
+
 permissions:
-  contents: write
+  contents: read
+
+concurrency: procgen2-versioned-docs
+
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      latest: ${{ steps.release.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find a published version without documentation
+        id: release
+        shell: python
+        env:
+          PACKAGE: ${{ vars.PYPI_PACKAGE || 'procgen2' }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.request
+          from pip._vendor.packaging.version import Version
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).splitlines()
+
+          tags = {tag: Version(tag) for tag in git("tag", "--list")
+                  if re.fullmatch(r"v?\d+\.\d+\.\d+(?:(?:a|b|rc)\d+|\.post\d+)?", tag)}
+          deployed = set(git("ls-tree", "--name-only", "origin/gh-pages"))
+          pending = tags.keys() - deployed
+          if not pending:
+              print("No undocumented release tags.")
+              raise SystemExit
+
+          # Match a repository tag and an actual distribution, not just a project name.
+          package = os.environ["PACKAGE"]
+          with urllib.request.urlopen(f"https://pypi.org/pypi/{package}/json", timeout=30) as response:
+              releases = json.load(response)["releases"]
+          published = {Version(key) for key, files in releases.items()
+                       if any(not file["yanked"] for file in files)}
+          candidates = [tag for tag in pending if tags[tag] in published]
+          if not candidates:
+              print("Waiting for PyPI publication.")
+              raise SystemExit
+
+          # Deploy one version per run. Backfills and prereleases must not replace stable.
+          tag = max(candidates, key=lambda t: (tags[t], t))
+          stable = [v for t, v in tags.items() if not v.is_prerelease and (t in deployed or v in published)]
+          latest = bool(stable and tags[tag] == max(stable))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"tag={tag}", file=output)
+              print(f"latest={str(latest).lower()}", file=output)
+
   docs:
+    needs: select
+    if: needs.select.outputs.tag != ''
+    permissions:
+      contents: write
     name: Generate Website for new version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.select.outputs.tag }}
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
-            python-version: '3.13'
+          python-version: '3.13'
 
       - name: Install docs dependencies
         run: pip install -r docs/requirements.txt
@@ -36,18 +106,22 @@ jobs:
       - name: Remove .doctrees
         run: rm -r _build/.doctrees
 
-      - name: Upload to GitHub Pages
+      - name: Update stable documentation
+        if: needs.select.outputs.latest == 'true'
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: _build
-          target-folder: ${{github.ref_name}}
-          clean: false
-
-      - name: Upload to GitHub Pages
-        uses: JamesIves/github-pages-deploy-action@v4
-        if: ${{ !contains(github.ref_name, 'a') }}
-        with:
+          branch: gh-pages
           folder: _build
           clean-exclude: |
             *.*.*/
             main
+            CNAME
+
+      # Publish this directory last so a failed stable update is retried.
+      - name: Publish versioned documentation
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: _build
+          target-folder: ${{ needs.select.outputs.tag }}
+          clean: false
