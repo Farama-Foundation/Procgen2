@@ -56,3 +56,8 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+
+# Documentation builds
+_build/
+docs/_build/
+_build_md/
