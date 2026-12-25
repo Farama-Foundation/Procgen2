@@ -1,0 +1,72 @@
+name: Run PyTest
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install SDL development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl3-dev libsdl3-image-dev
+      - name: Build all games
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - name: Stage libraries where the Gymnasium wrappers load them
+        run: |
+          for game in coinrun climber; do
+            mkdir -p "games/$game/build"
+            cp "build/games/$game/"*.so "games/$game/build/"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: games
+          path: games/*/build/*.so
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Cover both ends of the supported range on PRs and fill in on main and tags.
+        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.9","3.11","3.14"]' || '["3.9","3.10","3.11","3.12","3.13","3.14"]') }}
+        numpy: ['<2', '>=2']
+        exclude:
+          - python: '3.13'
+            numpy: '<2'
+          - python: '3.14'
+            numpy: '<2'
+    env:
+      SDL_VIDEO_DRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: games
+          path: games
+      - name: Install SDL runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl3-image0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install Procgen2 and test dependencies
+        run: |
+          uv venv
+          uv pip install -e . 'pytest>=8' 'numpy${{ matrix.numpy }}'
+      - run: .venv/bin/python -m pytest

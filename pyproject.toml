@@ -80,3 +80,6 @@ exclude = ["games*", "assets*", "*.egg-info"]
 #   check_env(env.unwrapped, skip_render_check=True)
 #   print('All good!')
 #   "
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
