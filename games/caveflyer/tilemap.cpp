@@ -188,6 +188,10 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
 
     Vector2 agent_pos{ static_cast<float>(static_cast<int>(agent_cell / main_height)) + 0.5f, static_cast<float>(main_height - 1 - (agent_cell % main_height)) };
 
+    // Match the tracking camera before the first observation of the episode.
+    gr.camera_position.x = agent_pos.x * unit_to_pixels;
+    gr.camera_position.y = agent_pos.y * unit_to_pixels;
+
     // Spawn the player (agent)
     Entity agent = c.create_entity();
 

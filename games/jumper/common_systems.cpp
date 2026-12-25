@@ -176,9 +176,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
             }
         }
 
-        // Camera follows the agent
-        gr.camera_position.x = transform.position.x * unit_to_pixels;
-        gr.camera_position.y = (transform.position.y - 0.5f) * unit_to_pixels;
+        update_view(transform.position, tilemap->getInfo().goal_pos);
 
         // Animation cycle
         agent.t += agent.rate * dt;
@@ -189,9 +187,6 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         else if (movement_x < 0.0f)
             agent.face_forward = false;
 
-        // Set info
-        info.to_goal = Vector2{ tilemap->getInfo().goal_pos.x - transform.position.x, tilemap->getInfo().goal_pos.y - transform.position.y };
-
         // Enable particles on jump
         auto &particles = c.get_component<Component_Particles>(e);
 
@@ -199,6 +194,12 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
     }
 
     return std::make_pair(alive, achieved_goal);
+}
+
+void System_Agent::update_view(const Vector2 &position, const Vector2 &goal) {
+    gr.camera_position.x = position.x * unit_to_pixels;
+    gr.camera_position.y = (position.y - 0.5f) * unit_to_pixels;
+    info.to_goal = Vector2{ goal.x - position.x, goal.y - position.y };
 }
 
 void System_Agent::render() {

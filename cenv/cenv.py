@@ -442,7 +442,10 @@ class CEnv(Env):
         return arr.reshape(self.c_render_data.value_buffer_height, self.c_render_data.value_buffer_width, self.c_render_data.value_buffer_channels)
 
     def close(self):
+        if self.lib is None:
+            return
         self.lib.cenv_close()
+        self.lib = None
         # Remove the per-instance temp copy of the shared library.
         try:
             os.unlink(self._tmp_lib_path)

@@ -74,6 +74,8 @@ public:
     std::pair<bool, bool> update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal, int action);
     void render();
 
+    void update_view(const Vector2 &position, const Vector2 &goal);
+
     const Agent_Info &getInfo() const {
         return info;
     }

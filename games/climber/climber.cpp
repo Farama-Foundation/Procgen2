@@ -508,6 +508,9 @@ void reset() {
 
     Vector2 pos{ 1.5f, tilemap->get_height() - 2 + 1.0f };
 
+    // Match the tracking camera before the first observation of the episode.
+    gr.camera_position.y = (pos.y - 8.5f) * unit_to_pixels;
+
     c.add_component(e, Component_Transform{ .position{ pos }, .scale=0.8f });
     c.add_component(e, Component_Collision{ .bounds{ -0.5f, -1.0f, 1.0f, 1.0f } });
     c.add_component(e, Component_Dynamics{});

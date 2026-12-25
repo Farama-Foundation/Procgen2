@@ -128,18 +128,42 @@ class _ClimberEnv(_ProcGen2Env):
     _LIB_NAME = "Climber"
 
 
-# ---------------------------------------------------------------------------
-# Register all environments with Gymnasium
-# ---------------------------------------------------------------------------
+class _BossFightEnv(_ProcGen2Env):
+    _GAME_DIR = "bossfight"
+    _LIB_NAME = "BossFight"
 
-gym.register(
-    id="procgen2/CoinRun-v0",
-    entry_point="procgen2:_CoinRunEnv",
-    max_episode_steps=1000,
-)
 
-gym.register(
-    id="procgen2/Climber-v0",
-    entry_point="procgen2:_ClimberEnv",
-    max_episode_steps=1000,
-)
+class _CaveFlyerEnv(_ProcGen2Env):
+    _GAME_DIR = "caveflyer"
+    _LIB_NAME = "CaveFlyer"
+
+
+class _ChaserEnv(_ProcGen2Env):
+    _GAME_DIR = "chaser"
+    _LIB_NAME = "Chaser"
+
+
+class _JumperEnv(_ProcGen2Env):
+    _GAME_DIR = "jumper"
+    _LIB_NAME = "Jumper"
+
+
+class _MazeEnv(_ProcGen2Env):
+    _GAME_DIR = "maze"
+    _LIB_NAME = "Maze"
+
+
+for env_class in (
+    _BossFightEnv,
+    _CaveFlyerEnv,
+    _ChaserEnv,
+    _ClimberEnv,
+    _CoinRunEnv,
+    _JumperEnv,
+    _MazeEnv,
+):
+    gym.register(
+        id=f"procgen2/{env_class._LIB_NAME}-v0",
+        entry_point=f"procgen2:{env_class.__name__}",
+        max_episode_steps=1000,
+    )
