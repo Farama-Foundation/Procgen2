@@ -12,18 +12,10 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - name: Install SDL on macOS
-        if: runner.os == 'macOS'
-        run: brew install sdl3_image
       - name: Install SDL development libraries
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libsdl3-dev libsdl3-image-dev
@@ -33,45 +25,30 @@ jobs:
           cmake --build build --parallel
       - name: Stage libraries where the Gymnasium wrappers load them
         run: |
-          extension=so
-          if [[ "$RUNNER_OS" == "macOS" ]]; then extension=dylib; fi
           for game in games/*; do
             mkdir -p "$game/build"
-            cp "build/$game/"*."$extension" "$game/build/"
+            cp "build/$game/"*.so "$game/build/"
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: games-${{ matrix.os }}
-          path: |
-            games/*/build/*.so
-            games/*/build/*.dylib
+          name: games
+          path: games/*/build/*.so
           if-no-files-found: error
           retention-days: 1
 
   test:
     needs: build
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04]
         python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
         install: [dev]
         include:
-          - os: ubuntu-26.04
-            python: '3.11'
+          - python: '3.11'
             install: minimal
             numpy: numpy==2.1.0
-          - os: ubuntu-26.04
-            python: '3.15'
-            install: minimal
-            numpy: numpy
-          - os: ubuntu-26.04-arm
-            python: '3.14'
-            install: minimal
-            numpy: numpy
-          - os: macos-15
-            python: '3.14'
+          - python: '3.15'
             install: minimal
             numpy: numpy
     env:
@@ -80,13 +57,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: games-${{ matrix.os }}
+          name: games
           path: games
-      - name: Install SDL on macOS
-        if: runner.os == 'macOS'
-        run: brew install sdl3_image
       - name: Install SDL runtime
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libsdl3-image0
@@ -102,3 +75,36 @@ jobs:
             uv pip install -e . 'pytest>=8' '${{ matrix.numpy }}'
           fi
       - run: .venv/bin/python -m pytest
+
+  arm64:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      SDL_VIDEO_DRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install SDL on macOS
+        if: runner.os == 'macOS'
+        run: brew install sdl3_image
+      - name: Install SDL on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl3-dev libsdl3-image-dev
+      - name: Build each game in its wrapper's library directory
+        run: |
+          for game in games/*; do
+            cmake -S "$game" -B "$game/build" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$game/build" --parallel 4
+          done
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.14'
+      - name: Run the full suite on ARM64
+        run: |
+          uv venv
+          uv pip install -e . 'pytest>=8'
+          .venv/bin/python -m pytest
