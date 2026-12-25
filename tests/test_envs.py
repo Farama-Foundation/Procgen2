@@ -6,7 +6,17 @@ from gymnasium.utils.env_checker import check_env
 import procgen2  # noqa: F401  # Register the environments.
 
 
-@pytest.fixture(params=["procgen2/CoinRun-v0", "procgen2/Climber-v0"])
+@pytest.fixture(
+    params=[
+        "procgen2/BossFight-v0",
+        "procgen2/CaveFlyer-v0",
+        "procgen2/Chaser-v0",
+        "procgen2/Climber-v0",
+        "procgen2/CoinRun-v0",
+        "procgen2/Jumper-v0",
+        "procgen2/Maze-v0",
+    ]
+)
 def env_id(request):
     return request.param
 
@@ -18,12 +28,25 @@ def test_gymnasium_api(env_id):
         assert env.observation_space.contains(obs)
         assert obs["screen"].shape == (64 * 64 * 3,)
         assert obs["screen"].dtype == np.uint8
+        assert obs["screen"].any()
+        initial_screen = obs["screen"].copy()
         obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
         assert env.observation_space.contains(obs)
         assert np.isfinite(reward)
         assert isinstance(terminated, bool)
         assert isinstance(truncated, bool)
         assert isinstance(info, dict)
+        obs, _ = env.reset(seed=42)
+        np.testing.assert_array_equal(obs["screen"], initial_screen)
+
+
+def test_render(env_id):
+    with gym.make(env_id, render_mode="single_rgb_array") as env:
+        env.reset(seed=42)
+        frame = env.render()
+        assert frame.ndim == 3 and frame.shape[2] == 3
+        assert frame.dtype == np.uint8
+        assert frame.any()
 
 
 def test_vector_env(env_id):
