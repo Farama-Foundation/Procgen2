@@ -5,6 +5,8 @@ on:
     # Keep this list in sync with the names of CI workflows triggered by pushes.
     workflows:
       - "Deploy Docs"
+      - "Run pre-commit"
+      - "Run PyTest"
     branches: [main]
     types: [completed]
 
@@ -28,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CONTACTS: reginald-mclean mwydmuch Trenza1ore
-          WATCHED: '["Deploy Docs"]'
+          WATCHED: '["Deploy Docs", "Run pre-commit", "Run PyTest"]'
         run: |
           import json
           import os

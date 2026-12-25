@@ -37,3 +37,23 @@ CEnv is the interface that lets environments be implemented in a compiled langua
 ## Implementing a game
 
 New games should roughly mimic the structure and style of the Coinrun implementation, which uses an Entity Component System (ECS). See the [development guide](https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md) for a walkthrough.
+
+## Running the CI checks locally
+
+From the repository root, with SDL3 and SDL3_image installed, build the two
+registered games in the directories used by the Gymnasium wrappers. Run the
+following commands in an activated Python 3.11+ virtual environment. Procgen2
+requires NumPy 2.1 or newer.
+
+```bash
+for game in coinrun climber; do
+    cmake -S "games/$game" -B "games/$game/build" -DCMAKE_BUILD_TYPE=Release
+    cmake --build "games/$game/build" --parallel
+done
+python -m pip install -e . 'pytest>=8' pre-commit
+SDL_VIDEO_DRIVER=dummy python -m pytest
+pre-commit run --all-files
+```
+
+CI also tests the full development install (`python -m pip install -e '.[dev]'`)
+and compiles all seven games using the root CMake project described above.

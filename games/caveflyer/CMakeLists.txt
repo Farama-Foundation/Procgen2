@@ -41,7 +41,7 @@ set(SOURCES
 
 add_library(CaveFlyer SHARED ${SOURCES})
 
-target_link_libraries(CaveFlyer SDL3::SDL3 SDL3_image)
+target_link_libraries(CaveFlyer SDL3::SDL3 SDL3_image::SDL3_image)
 
 set_target_properties(CaveFlyer PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 

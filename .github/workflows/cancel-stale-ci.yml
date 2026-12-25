@@ -20,6 +20,8 @@ jobs:
             const actions = github.rest.actions;
             const ci = new Set([
               '.github/workflows/build-docs-dev.yml',
+              '.github/workflows/run-pre-commit.yml',
+              '.github/workflows/run-pytest.yml',
             ]);
 
             const runs = new Map();

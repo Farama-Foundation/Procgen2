@@ -11,13 +11,13 @@ version         = "0.1.0"
 description     = "Gymnasium-compatible ProcGen2 environments (Farama Foundation)"
 readme          = "README.md"
 license         = { text = "MIT" }
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 
 # Runtime Python dependencies only — the C++ shared libraries must be built
 # separately (see 'Building the games' below).
 dependencies = [
     "gymnasium>=1.0.0",
-    "numpy>=1.21",
+    "numpy>=2.1",
 ]
 
 [project.optional-dependencies]
@@ -80,3 +80,6 @@ exclude = ["games*", "assets*", "*.egg-info"]
 #   check_env(env.unwrapped, skip_render_check=True)
 #   print('All good!')
 #   "
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
