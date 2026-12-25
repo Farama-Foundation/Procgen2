@@ -25,9 +25,9 @@ jobs:
           cmake --build build --parallel
       - name: Stage libraries where the Gymnasium wrappers load them
         run: |
-          for game in coinrun climber; do
-            mkdir -p "games/$game/build"
-            cp "build/games/$game/"*.so "games/$game/build/"
+          for game in games/*; do
+            mkdir -p "$game/build"
+            cp "build/$game/"*.so "$game/build/"
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -75,3 +75,36 @@ jobs:
             uv pip install -e . 'pytest>=8' '${{ matrix.numpy }}'
           fi
       - run: .venv/bin/python -m pytest
+
+  arm64:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      SDL_VIDEO_DRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install SDL on macOS
+        if: runner.os == 'macOS'
+        run: brew install sdl3_image
+      - name: Install SDL on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl3-dev libsdl3-image-dev
+      - name: Build each game in its wrapper's library directory
+        run: |
+          for game in games/*; do
+            cmake -S "$game" -B "$game/build" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$game/build" --parallel 4
+          done
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.14'
+      - name: Run the full suite on ARM64
+        run: |
+          uv venv
+          uv pip install -e . 'pytest>=8'
+          .venv/bin/python -m pytest

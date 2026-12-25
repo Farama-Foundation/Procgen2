@@ -505,12 +505,17 @@ void render_game(bool is_obs) {
 
         SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_bar.obs_texture : compass_bar.window_texture, NULL, &dst_rect, 0.0f, NULL, SDL_FLIP_NONE);
     }
+
+    // Flush SDL3 draw calls before CEnv reads the surface pixels.
+    SDL_RenderPresent(gr.get_renderer());
 }
 
 void reset() {
     c.clear_entities();
 
     tilemap->regenerate(rng, tilemap_config);
+    const auto &spawn = c.get_component<Component_Transform>(*agent->entities.begin());
+    agent->update_view(spawn.position, tilemap->getInfo().goal_pos);
 
     // Determine background (themeing)
     std::uniform_int_distribution<int> background_dist(0, background_textures.size() - 1);

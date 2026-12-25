@@ -435,6 +435,9 @@ void render_game(bool is_obs) {
     particles->render();
     sprite_render->render(positive_z);
     agent->render();
+
+    // Flush SDL3 draw calls before CEnv reads the surface pixels.
+    SDL_RenderPresent(gr.get_renderer());
 }
 
 void reset() {

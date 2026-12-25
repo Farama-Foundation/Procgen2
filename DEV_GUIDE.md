@@ -23,6 +23,24 @@ cmake ..
 
 CMake will then generate the build files for your operating system. Use these to build the game.
 
+## Testing all games
+
+From the repository root, install SDL3 and SDL3_image as described above, then build
+each library where the Gymnasium wrappers look for it. Run the tests from the same
+directory so the games can find their assets.
+
+```bash
+python -m pip install -e . pytest
+for game in games/*; do
+  cmake -S "$game" -B "$game/build" -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$game/build" --parallel 4
+done
+SDL_VIDEO_DRIVER=dummy python -m pytest
+```
+
+The suite checks the Gymnasium API, seeded resets, RGB rendering and two independent
+instances of each game in a synchronous vector environment.
+
 ## ECS
 
 Coinrun uses an Entity Component System (ECS) to help simplify game logic. The ECS in coinrun is a modified version of the system [from this article](https://austinmorlan.com/posts/entity_component_system/).
