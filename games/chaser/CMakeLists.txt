@@ -40,7 +40,7 @@ set(SOURCES
 
 add_library(Chaser SHARED ${SOURCES})
 
-target_link_libraries(Chaser SDL3::SDL3 SDL3_image)
+target_link_libraries(Chaser SDL3::SDL3 SDL3_image::SDL3_image)
 
 set_target_properties(Chaser PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 

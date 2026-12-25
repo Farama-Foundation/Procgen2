@@ -40,7 +40,7 @@ set(SOURCES
 
 add_library(Maze SHARED ${SOURCES})
 
-target_link_libraries(Maze SDL3::SDL3 SDL3_image)
+target_link_libraries(Maze SDL3::SDL3 SDL3_image::SDL3_image)
 
 set_target_properties(Maze PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
