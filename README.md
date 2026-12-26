@@ -16,7 +16,7 @@
 
 Procgen2 is a community rewrite of [OpenAI’s Procgen](https://github.com/openai/procgen) that brings procedurally generated games to the [Gymnasium](https://gymnasium.farama.org/) API.
 
-[Documentation](https://procgen2.farama.org/) · [Build from source](https://procgen2.farama.org/main/development/) · [Contribute to docs](docs/README.md) · [Issues](https://github.com/Farama-Foundation/Procgen2/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
+[Documentation](https://procgen2.farama.org/) · [Build from source](docs/development.md) · [Contribute to docs](docs/README.md) · [Issues](https://github.com/Farama-Foundation/Procgen2/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Getting started
 

@@ -41,9 +41,20 @@ To add a new sidebar section, add another `toctree` block with its own `:caption
 
 ## Deployment
 
-- Every push to `main` builds the site and deploys it to <https://procgen2.farama.org/main/>.
-- Pushing a version tag (e.g. `v0.1.0`) deploys that version to `/v0.1.0/` and to the site root. Alpha tags (containing `a`) only deploy to their own folder.
-- To build a version manually, run the **Manual Docs Versioning** workflow from the Actions tab.
+**Docs Versioning** builds from a release tag and publishes the generated
+site to the `gh-pages` branch. A version needs both a matching Git tag
+(e.g. `v0.1.0`) and at least one non-yanked distribution on PyPI. The
+`PYPI_PACKAGE` repository variable defaults to `procgen2`.
+
+Tag pushes and published GitHub releases trigger a check. The hourly check
+picks up delayed uploads and tags created by other workflows. Run **Docs
+Versioning** from the Actions tab to check again immediately. Each run
+publishes one missing version under its tag (e.g. `/v0.1.0/`). Only the
+newest stable release also updates <https://procgen2.farama.org/>.
+
+Pushing to `main` does not publish documentation. To refresh the separate
+[development preview](https://procgen2.farama.org/main/), run **Update
+development docs preview** from the Actions tab.
 
 ## Agent and LLM support
 
