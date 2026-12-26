@@ -2,6 +2,8 @@ import pickle
 import subprocess
 import sys
 import tempfile
+from contextlib import closing
+from functools import partial
 from pathlib import Path
 
 import gymnasium as gym
@@ -9,7 +11,8 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
-import procgen2  # noqa: F401  # Register the environments.
+import procgen2
+from cenv import CEnv
 
 
 @pytest.fixture(
@@ -176,6 +179,42 @@ def test_reconstructed_environment(env_id):
                 np.testing.assert_equal(transition, copy.step(action))
                 if transition[2] or transition[3]:
                     break
+
+
+def test_cenv_pickle(tmp_path, monkeypatch):
+    """Reopen the original library after the private copy has been deleted."""
+    monkeypatch.chdir(procgen2._ROOT)
+    library = Path(procgen2._lib_path("coinrun", "CoinRun")).relative_to(procgen2._ROOT)
+    options = {"width": 127, "height": 95}
+    with closing(CEnv(str(library), "rgb_array", options, asset_root=".")) as game:
+        expected = game.reset(seed=42)
+        game.step(7)
+        options.clear()
+        data = pickle.dumps(game)
+
+    monkeypatch.chdir(tmp_path)
+    with pickle.loads(data) as restored:
+        np.testing.assert_equal(restored.reset(seed=42), expected)
+        assert restored.render().shape == (95, 127, 3)
+
+
+def test_cenv_spawn_vector():
+    """Each spawned worker reconstructs a separate game from the same pickle."""
+    with closing(gym.make("procgen2/CoinRun-v0")) as env:
+        assert isinstance(env.unwrapped, procgen2._ProcGen2Env)
+        data = pickle.dumps(env.unwrapped._env)
+
+    vector = gym.vector.AsyncVectorEnv(
+        [partial(pickle.loads, data)] * 2, context="spawn"
+    )
+    try:
+        obs, _ = vector.reset(seed=42)
+        assert vector.observation_space.contains(obs)
+        assert not np.array_equal(*obs["screen"])
+        obs, *_ = vector.step(vector.action_space.sample())
+        assert vector.observation_space.contains(obs)
+    finally:
+        vector.close()
 
 
 def test_assets_outside_checkout(tmp_path, monkeypatch):

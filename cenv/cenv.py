@@ -27,6 +27,7 @@ from typing import Any, Literal
 import gymnasium as gym
 import numpy as np
 from gymnasium.error import ClosedEnvironmentError
+from gymnasium.utils.ezpickle import EzPickle
 
 # Types
 CENV_VALUE_TYPE_INT = 0
@@ -188,7 +189,7 @@ def _put_value_buffer(arr: np.ndarray) -> CEnv_Value_Buffer:
     return buffer
 
 
-class CEnv(gym.Env):
+class CEnv(gym.Env, EzPickle):
     """Load one isolated instance of a native game and expose its Gymnasium API."""
 
     metadata = {
@@ -218,6 +219,18 @@ class CEnv(gym.Env):
         # fresh address-space slot with independent globals, making SyncVectorEnv
         # with N envs behave correctly without any changes to the C++ code.
         lib_file_path = os.path.abspath(lib_file_path)
+        if asset_root is not None:
+            asset_root = os.path.abspath(asset_root)
+        # Workers must load their own library from the original path, even if
+        # the sender has closed its private copy or changed working directory.
+        EzPickle.__init__(
+            self,
+            lib_file_path,
+            render_mode=render_mode,
+            options=options.copy() if options is not None else None,
+            asset_root=asset_root,
+        )
+
         self._tmp_dir = tempfile.TemporaryDirectory()
         private_lib = os.path.join(self._tmp_dir.name, os.path.basename(lib_file_path))
 
@@ -242,7 +255,7 @@ class CEnv(gym.Env):
                     )
                 set_root.argtypes = [c_char_p]
                 set_root.restype = None
-                set_root(os.path.abspath(asset_root).encode("utf-8"))
+                set_root(asset_root.encode("utf-8"))
         except (OSError, RuntimeError):
             self._release_library()
             raise

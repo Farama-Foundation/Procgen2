@@ -12,6 +12,12 @@ Procgen2 passes the directory containing `assets/` to `CEnv` with the optional
 returning. CEnv calls this function before `cenv_make`. Other CEnv libraries
 can omit it when they use the default `asset_root=None`.
 
+Python `CEnv` instances support Gymnasium's `EzPickle`. Loading a pickle
+creates an independent game with the original render mode and options.
+Workers need access to the original library and assets at the same absolute
+paths. Call `reset()` before stepping. To reproduce an episode, reuse its
+seed and replay its actions. Only load pickles from trusted sources.
+
 ## What Languages Will Work?
 
 Any language capable of producing shared object files. So generally, any compiled language that can produce:
