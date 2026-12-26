@@ -21,7 +21,8 @@ an older implementation. To install this rewrite, download the wheel for
 your platform from a successful [native wheel build](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml),
 unzip the artifact and run `python -m pip install path/to/file.whl`.
 
-Each wheel includes the games, SDL and textures. You can also
+Wheels cover Linux and Windows on x86-64 and ARM64, plus macOS on Apple
+silicon. Each includes the games, SDL and textures. You can also
 [build from source](docs/development.md). Run this example from outside the
 checkout to use the installed wheel.
 

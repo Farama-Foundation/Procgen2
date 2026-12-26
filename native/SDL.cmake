@@ -1,6 +1,5 @@
 # CEnv loads a private copy of each library from a temporary directory. Link
 # SDL statically so these copies never need a relative path back to the wheel.
-cmake_policy(SET CMP0135 NEW)
 include(FetchContent)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF)
