@@ -20,6 +20,9 @@ cenv_reset_data reset_data;
 cenv_step_data step_data;
 cenv_render_data render_data;
 
+static bool initialized = false;
+static bool video_initialized = false;
+
 // Shared value between different datas (optional)
 cenv_key_value observation;
 
@@ -99,6 +102,11 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     // ---------------------- CEnv Interface ----------------------
 
+    if (initialized)
+        cenv_close();
+
+    window_width = 512;
+    window_height = 512;
     unsigned int seed = time(nullptr);
 
     // Parse options
@@ -190,7 +198,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
 
     SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
 
-    SDL_Init(SDL_INIT_VIDEO);
+    video_initialized = SDL_InitSubSystem(SDL_INIT_VIDEO);
 
     window_target = SDL_CreateSurface(window_width, window_height, SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
     obs_target = SDL_CreateSurface(obs_width, obs_height, SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
@@ -252,6 +260,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     // Reset spawns entities while generating map
     reset();
 
+    initialized = true;
     return 0; // No error
 }
 
@@ -364,36 +373,48 @@ int32_t cenv_render() {
 }
 
 void cenv_close() {
-    // ---------------------- CEnv Interface ----------------------
-    
-    // Dealloc make data
-    for (int i = 0; i < make_data.observation_spaces_size; i++)
-        free(make_data.observation_spaces[i].value_buffer.f);
+    if (!initialized)
+        return;
+    initialized = false;
 
-    free(make_data.observation_spaces);
-
-    for (int i = 0; i < make_data.action_spaces_size; i++)
-        free(make_data.action_spaces[i].value_buffer.i);
-
-    free(make_data.action_spaces);
-
-    // Observations
-    free(observation.value_buffer.b);
-
-    // Frame
-    free(render_data.value_buffer.b);
-    
-    // ---------------------- Game ----------------------
-
-    // Explcit destruct before renderer
+    // Systems own textures. Release both the registry and our references
+    // before destroying either renderer.
+    c.full_reset();
+    sprite_render.reset();
+    tilemap.reset();
+    goal.reset();
+    agent.reset();
     background_textures.clear();
     manager_texture.clear();
 
     SDL_DestroyRenderer(window_renderer);
     SDL_DestroyRenderer(obs_renderer);
+    window_renderer = obs_renderer = nullptr;
+    gr = Renderer{};
 
     SDL_DestroySurface(window_target);
     SDL_DestroySurface(obs_target);
+    window_target = obs_target = nullptr;
+
+    // Other environments can still be using the same SDL installation.
+    if (video_initialized)
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    video_initialized = false;
+
+    for (int i = 0; i < make_data.observation_spaces_size; i++)
+        free(make_data.observation_spaces[i].value_buffer.f);
+    free(make_data.observation_spaces);
+    for (int i = 0; i < make_data.action_spaces_size; i++)
+        free(make_data.action_spaces[i].value_buffer.i);
+    free(make_data.action_spaces);
+    free(observation.value_buffer.b);
+    free(render_data.value_buffer.b);
+
+    make_data = {};
+    reset_data = {};
+    step_data = {};
+    render_data = {};
+    observation = {};
 }
 
 // Rendering
