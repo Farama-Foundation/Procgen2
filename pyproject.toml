@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 # ---------------------------------------------------------------------------
@@ -10,7 +10,7 @@ name            = "procgen2"
 version         = "0.1.0"
 description     = "Fast and procedurally generated side-scroller-game-like graphical environments (formerly Procgen)"
 readme          = "README.md"
-license         = { text = "MIT" }
+license         = "MIT"
 requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3.11",
