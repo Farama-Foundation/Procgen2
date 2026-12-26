@@ -52,7 +52,7 @@ wheel.py-api = "py3"
 wheel.exclude = ["cenv/*.h", "cenv/*.c", "cenv/test_env.py", "cenv/*.md"]
 sdist.exclude = [
     ".github", "docs", ".pytest_cache", "assets/**/*.textClipping",
-    "/procgen2-text.png", "/readme-logo-grey.png",
+    "/procgen2-text.png",
 ]
 
 # Contributors build individual games in place, including on CI's test runners.
