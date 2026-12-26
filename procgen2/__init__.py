@@ -1,5 +1,4 @@
-"""
-Procgen2 — Gymnasium-compatible environments.
+"""Procgen2 — Gymnasium-compatible environments.
 
 Registration happens automatically on import:
 
@@ -95,8 +94,7 @@ def _make_env(
 
 
 class _ProcGen2Env(gym.Env, EzPickle):
-    """
-    Thin gymnasium.Env + EzPickle wrapper around a CEnv shared-library instance.
+    """Thin gymnasium.Env + EzPickle wrapper around a CEnv shared-library instance.
 
     EzPickle makes the environment picklable so it can be used with
     multiprocessing-based vector environments (AsyncVectorEnv) without any
@@ -209,8 +207,7 @@ class _ModeEnv(_ProcGen2Env):
 
 
 class _CoinRunEnv(_ModeEnv):
-    """
-    CoinRun — classic platformer. Reach the coin, avoid hazards.
+    """CoinRun — classic platformer. Reach the coin, avoid hazards.
 
     Observation space : Dict{ "screen": Box(0, 255, (12288,), uint8) }  (64×64×3 flat)
     Action space      : Dict{ "action": MultiDiscrete([15]) }
@@ -222,8 +219,7 @@ class _CoinRunEnv(_ModeEnv):
 
 
 class _ClimberEnv(_ModeEnv):
-    """
-    Climber — collect all stars on a vertical platformer map.
+    """Climber — collect all stars on a vertical platformer map.
 
     Observation space : Dict{ "screen": Box(0, 255, (12288,), uint8) }  (64×64×3 flat)
     Action space      : Dict{ "action": MultiDiscrete([15]) }

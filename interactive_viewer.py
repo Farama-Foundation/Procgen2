@@ -1,9 +1,10 @@
-import gymnasium as gym
+"""Play CaveFlyer with keyboard controls and inspect its observations."""
+
 import numpy as np
-from cenv.cenv import CEnv
 import pygame
 import pygame.surfarray
-import time
+
+from cenv.cenv import CEnv
 
 width = 512
 height = 512
@@ -78,8 +79,7 @@ while running:
     if term or force_reset:
         obs, info = env.reset()
 
-
-    elif ks[pygame.K_o]: # Show obs in place of human render
+    elif ks[pygame.K_o]:  # Show obs in place of human render
         image = obs["screen"].reshape((64, 64, 3))
 
         surf = pygame.surfarray.make_surface(np.swapaxes(image, 0, 1))

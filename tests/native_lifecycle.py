@@ -3,15 +3,16 @@
 import gymnasium as gym
 import numpy as np
 
-import procgen2  # noqa: F401
-from cenv.cenv import CEnv
+import procgen2
 
 
 def check_native_lifecycle(env_id: str, action: int) -> None:
     # Gymnasium normally loads a fresh library per instance. Keep one handle
     # alive to exercise native teardown, including the replacement-make path.
     with gym.make(env_id, render_mode="single_rgb_array", width=128, height=96) as env:
-        native: CEnv = getattr(env.unwrapped, "_env")
+        game = env.unwrapped
+        assert isinstance(game, procgen2._ProcGen2Env)
+        native = game._env
         lib = native.lib
         assert lib is not None
         initial, _ = native.reset(seed=42)

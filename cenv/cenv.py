@@ -42,22 +42,18 @@ CENV_VALUE_TYPE_TO_CTYPE = [
     c_float,
     c_double,
     c_byte,
-
     # Space types
     c_float,
-    c_int32
+    c_int32,
 ]
 
-CENV_PYTHON_TYPE_TO_VALUE_TYPE = {
-    int: 0,
-    float: 2
-}
+CENV_PYTHON_TYPE_TO_VALUE_TYPE = {int: 0, float: 2}
 
 CENV_NUMPY_DTYPE_TO_VALUE_TYPE = {
-    np.dtype('int32'): 0,
-    np.dtype('float32'): 1,
-    np.dtype('float64'): 2,
-    np.dtype('uint8'): 3
+    np.dtype("int32"): 0,
+    np.dtype("float32"): 1,
+    np.dtype("float64"): 2,
+    np.dtype("uint8"): 3,
 }
 
 CENV_VALUE_TYPE_TO_NUMPY_DTYPE = [
@@ -65,65 +61,98 @@ CENV_VALUE_TYPE_TO_NUMPY_DTYPE = [
     np.float32,
     np.float64,
     np.uint8,
-
     # Space
     np.float32,
-    np.int32
+    np.int32,
 ]
 
+
 class CEnv_Value(Union):
-    _fields_ = [("i", c_int32),
-                ("f", c_float),
-                ("d", c_double),
-                ("b", c_byte)]
+    """Store a scalar from the native CEnv interface."""
+
+    _fields_ = [("i", c_int32), ("f", c_float), ("d", c_double), ("b", c_byte)]
+
 
 class CEnv_Value_Buffer(Union):
-    _fields_ = [("i", POINTER(c_int32)),
-                ("f", POINTER(c_float)),
-                ("d", POINTER(c_double)),
-                ("b", POINTER(c_byte))]
+    """Point to a typed array shared with a native game."""
+
+    _fields_ = [
+        ("i", POINTER(c_int32)),
+        ("f", POINTER(c_float)),
+        ("d", POINTER(c_double)),
+        ("b", POINTER(c_byte)),
+    ]
+
 
 class CEnv_Key_Value(Structure):
-    _fields_ = [("key", c_char_p),
-                ("value_type", c_int32),
-                ("value_buffer_size", c_int32),
-                ("value_buffer", CEnv_Value_Buffer)]
+    """Pair a name and type with a buffer and its element count."""
+
+    _fields_ = [
+        ("key", c_char_p),
+        ("value_type", c_int32),
+        ("value_buffer_size", c_int32),
+        ("value_buffer", CEnv_Value_Buffer),
+    ]
+
 
 class CEnv_Option(Structure):
-    _fields_ = [("name", c_char_p),
-                ("value_type", c_int32),
-                ("value", CEnv_Value)]
+    """Pass a named scalar option to a game during creation or reset."""
+
+    _fields_ = [("name", c_char_p), ("value_type", c_int32), ("value", CEnv_Value)]
+
 
 class CEnv_Make_Data(Structure):
-    _fields_ = [("observation_spaces_size", c_int32),
-                ("observation_spaces", POINTER(CEnv_Key_Value)),
-                ("action_spaces_size", c_int32),
-                ("action_spaces", POINTER(CEnv_Key_Value))]
+    """Describe the observation and action spaces returned by cenv_make."""
+
+    _fields_ = [
+        ("observation_spaces_size", c_int32),
+        ("observation_spaces", POINTER(CEnv_Key_Value)),
+        ("action_spaces_size", c_int32),
+        ("action_spaces", POINTER(CEnv_Key_Value)),
+    ]
+
 
 class CEnv_Reset_Data(Structure):
-    _fields_ = [("observations_size", c_int32),
-                ("observations", POINTER(CEnv_Key_Value)),
-                ("infos_size", c_int32),
-                ("infos", POINTER(CEnv_Key_Value))] 
+    """Expose the initial observations and info returned by cenv_reset."""
+
+    _fields_ = [
+        ("observations_size", c_int32),
+        ("observations", POINTER(CEnv_Key_Value)),
+        ("infos_size", c_int32),
+        ("infos", POINTER(CEnv_Key_Value)),
+    ]
+
 
 class CEnv_Step_Data(Structure):
-    _fields_ = [("observations_size", c_int32),
-                ("observations", POINTER(CEnv_Key_Value)),
-                ("reward", CEnv_Value),
-                ("terminated", c_bool),
-                ("truncated", c_bool),
-                ("infos_size", c_int32),
-                ("infos", POINTER(CEnv_Key_Value))] 
+    """Expose a transition returned by cenv_step."""
+
+    _fields_ = [
+        ("observations_size", c_int32),
+        ("observations", POINTER(CEnv_Key_Value)),
+        ("reward", CEnv_Value),
+        ("terminated", c_bool),
+        ("truncated", c_bool),
+        ("infos_size", c_int32),
+        ("infos", POINTER(CEnv_Key_Value)),
+    ]
+
 
 class CEnv_Render_Data(Structure):
-    _fields_ = [("value_type", c_int32),
-                ("value_buffer_width", c_int32),
-                ("value_buffer_height", c_int32),
-                ("value_buffer_channels", c_int32),
-                ("value_buffer", CEnv_Value_Buffer)]
+    """Describe the pixel buffer and frame dimensions returned by cenv_render."""
+
+    _fields_ = [
+        ("value_type", c_int32),
+        ("value_buffer_width", c_int32),
+        ("value_buffer_height", c_int32),
+        ("value_buffer_channels", c_int32),
+        ("value_buffer", CEnv_Value_Buffer),
+    ]
+
 
 # From https://stackoverflow.com/questions/4355524/getting-data-from-ctypes-array-into-numpy
-def _make_nd_array(c_pointer, shape, dtype=np.float32, order: Literal["C", "F"] = "C", own_data=True):
+def _make_nd_array(
+    c_pointer, shape, dtype=np.float32, order: Literal["C", "F"] = "C", own_data=True
+):
     """View a native buffer as an array, copying it by default before the next call."""
     arr_size = np.prod(shape) * np.dtype(dtype).itemsize
     buf_from_mem = pythonapi.PyMemoryView_FromMemory
@@ -137,6 +166,7 @@ def _make_nd_array(c_pointer, shape, dtype=np.float32, order: Literal["C", "F"] 
         return arr.copy()
 
     return arr
+
 
 def _put_value_buffer(arr: np.ndarray) -> CEnv_Value_Buffer:
     """Expose a contiguous action array through the matching CEnv pointer type."""
@@ -157,10 +187,14 @@ def _put_value_buffer(arr: np.ndarray) -> CEnv_Value_Buffer:
 
     return buffer
 
+
 class CEnv(gym.Env):
     """Load one isolated instance of a native game and expose its Gymnasium API."""
 
-    metadata = {"render_modes": ["human", "rgb_array", "single_rgb_array"], "render_fps": 15}
+    metadata = {
+        "render_modes": ["human", "rgb_array", "single_rgb_array"],
+        "render_fps": 15,
+    }
 
     def __init__(
         self,
@@ -170,6 +204,7 @@ class CEnv(gym.Env):
         *,
         asset_root: str | None = None,
     ) -> None:
+        """Load a private copy of the game library and initialize its spaces."""
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise gym.error.UnsupportedMode(f"Unsupported render_mode {render_mode!r}")
         self.render_mode = render_mode
@@ -195,7 +230,9 @@ class CEnv(gym.Env):
                 # All environments must use the same Cocoa implementation.
                 sdl = os.path.join(os.path.dirname(lib_file_path), "libSDL3.0.dylib")
                 if os.path.isfile(sdl):
-                    os.symlink(sdl, os.path.join(self._tmp_dir.name, os.path.basename(sdl)))
+                    os.symlink(
+                        sdl, os.path.join(self._tmp_dir.name, os.path.basename(sdl))
+                    )
             self.lib = CDLL(private_lib)
             if asset_root is not None:
                 set_root = getattr(self.lib, "cenv_set_asset_root", None)
@@ -243,9 +280,7 @@ class CEnv(gym.Env):
 
             c_options = (CEnv_Option * num_options)()
 
-            i = 0
-
-            for k, v in options.items():
+            for i, (k, v) in enumerate(options.items()):
                 c_options[i].name = bytes(k, encoding="ascii")
 
                 value_type = CENV_PYTHON_TYPE_TO_VALUE_TYPE[type(v)]
@@ -253,9 +288,9 @@ class CEnv(gym.Env):
                 c_options[i].value_type = c_int32(value_type)
                 c_options[i].value = CEnv_Value(CENV_VALUE_TYPE_TO_CTYPE[value_type](v))
 
-                i += 1
-
-        ret = self.lib.cenv_make((render_mode or "").encode("ascii"), c_options, c_int32(num_options))
+        ret = self.lib.cenv_make(
+            (render_mode or "").encode("ascii"), c_options, c_int32(num_options)
+        )
 
         if ret != 0:
             self._release_library()
@@ -268,12 +303,15 @@ class CEnv(gym.Env):
         obs_spaces = {}
 
         for i in range(self.c_make_data.observation_spaces_size):
-            space_type   = int(self.c_make_data.observation_spaces[i].value_type)
-            bounds_size  = int(self.c_make_data.observation_spaces[i].value_buffer_size)
-            c_bounds_p   = self.c_make_data.observation_spaces[i].value_buffer.b
+            space_type = int(self.c_make_data.observation_spaces[i].value_type)
+            bounds_size = int(self.c_make_data.observation_spaces[i].value_buffer_size)
+            c_bounds_p = self.c_make_data.observation_spaces[i].value_buffer.b
 
-            bounds_arr = _make_nd_array(c_bounds_p, (bounds_size,),
-                                        dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[space_type])
+            bounds_arr = _make_nd_array(
+                c_bounds_p,
+                (bounds_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[space_type],
+            )
 
             key = self.c_make_data.observation_spaces[i].key.decode()
 
@@ -283,11 +321,14 @@ class CEnv(gym.Env):
                 # BOX: bounds_arr stores [low, high] scalars; real shape/dtype
                 # come from the pre-allocated observation slot in reset_data.
                 obs_dtype = CENV_VALUE_TYPE_TO_NUMPY_DTYPE[
-                    int(self.c_reset_data.observations[i].value_type)]
-                obs_size  = int(self.c_reset_data.observations[i].value_buffer_size)
+                    int(self.c_reset_data.observations[i].value_type)
+                ]
+                obs_size = int(self.c_reset_data.observations[i].value_buffer_size)
 
-                low  = np.full((obs_size,), bounds_arr[0],             dtype=obs_dtype)
-                high = np.full((obs_size,), bounds_arr[bounds_size//2], dtype=obs_dtype)
+                low = np.full((obs_size,), bounds_arr[0], dtype=obs_dtype)
+                high = np.full(
+                    (obs_size,), bounds_arr[bounds_size // 2], dtype=obs_dtype
+                )
 
                 space = gym.spaces.Box(low=low, high=high, dtype=obs_dtype)
 
@@ -299,20 +340,23 @@ class CEnv(gym.Env):
         act_spaces = {}
 
         for i in range(self.c_make_data.action_spaces_size):
-            space_type  = int(self.c_make_data.action_spaces[i].value_type)
+            space_type = int(self.c_make_data.action_spaces[i].value_type)
             bounds_size = int(self.c_make_data.action_spaces[i].value_buffer_size)
-            c_bounds_p  = self.c_make_data.action_spaces[i].value_buffer.b
+            c_bounds_p = self.c_make_data.action_spaces[i].value_buffer.b
 
-            bounds_arr = _make_nd_array(c_bounds_p, (bounds_size,),
-                                        dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[space_type])
+            bounds_arr = _make_nd_array(
+                c_bounds_p,
+                (bounds_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[space_type],
+            )
 
             key = self.c_make_data.action_spaces[i].key.decode()
 
             if space_type == CENV_VALUE_TYPE_MULTI_DISCRETE:
                 space = gym.spaces.MultiDiscrete(bounds_arr.astype(np.int64))
             else:
-                low  = bounds_arr[:bounds_size // 2]
-                high = bounds_arr[bounds_size // 2:]
+                low = bounds_arr[: bounds_size // 2]
+                high = bounds_arr[bounds_size // 2 :]
                 space = gym.spaces.Box(low=low, high=high)
 
             act_spaces[key] = space
@@ -322,7 +366,9 @@ class CEnv(gym.Env):
     def _require_open(self) -> CDLL:
         """Return the game library while its native state is still available."""
         if self.lib is None:
-            raise ClosedEnvironmentError("This environment is closed. Create a new instance to continue.")
+            raise ClosedEnvironmentError(
+                "This environment is closed. Create a new instance to continue."
+            )
         return self.lib
 
     def step(
@@ -363,20 +409,18 @@ class CEnv(gym.Env):
 
             c_actions = (CEnv_Key_Value * num_actions)()
 
-            i = 0
-
-            for k, v in action.items():
+            for i, (k, v) in enumerate(action.items()):
                 v = np.ascontiguousarray(v)
                 # int64 is not part of the cenv protocol; downcast to int32
                 # (MultiDiscrete.sample() returns int64 on most platforms)
                 if v.dtype == np.int64:
                     v = v.astype(np.int32)
                 c_actions[i].key = bytes(k, encoding="ascii")
-                c_actions[i].value_type = c_int32(CENV_NUMPY_DTYPE_TO_VALUE_TYPE[v.dtype])
+                c_actions[i].value_type = c_int32(
+                    CENV_NUMPY_DTYPE_TO_VALUE_TYPE[v.dtype]
+                )
                 c_actions[i].value_buffer_size = c_int32(len(v))
                 c_actions[i].value_buffer = _put_value_buffer(v)
-
-                i += 1
 
         else:
             raise TypeError(
@@ -398,10 +442,14 @@ class CEnv(gym.Env):
             value_buffer_size = int(self.c_step_data.observations[i].value_buffer_size)
             c_buffer_p = self.c_step_data.observations[i].value_buffer.b
 
-            arr = _make_nd_array(c_buffer_p, (value_buffer_size,), dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type])
+            arr = _make_nd_array(
+                c_buffer_p,
+                (value_buffer_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type],
+            )
 
             observation[self.c_step_data.observations[i].key.decode()] = arr
-        
+
         info = {}
 
         for i in range(self.c_step_data.infos_size):
@@ -409,7 +457,11 @@ class CEnv(gym.Env):
             value_buffer_size = int(self.c_step_data.infos[i].value_buffer_size)
             c_buffer_p = self.c_step_data.infos[i].value_buffer.b
 
-            arr = _make_nd_array(c_buffer_p, (value_buffer_size,), dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type])
+            arr = _make_nd_array(
+                c_buffer_p,
+                (value_buffer_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type],
+            )
 
             info[self.c_step_data.infos[i].key.decode()] = arr
 
@@ -441,9 +493,7 @@ class CEnv(gym.Env):
 
             c_options = (CEnv_Option * num_options)()
 
-            i = 0
-
-            for k, v in merged.items():
+            for i, (k, v) in enumerate(merged.items()):
                 c_options[i].name = bytes(k, encoding="ascii")
 
                 value_type = CENV_PYTHON_TYPE_TO_VALUE_TYPE[type(v)]
@@ -451,10 +501,8 @@ class CEnv(gym.Env):
                 c_options[i].value_type = c_int32(value_type)
                 c_options[i].value = CEnv_Value(CENV_VALUE_TYPE_TO_CTYPE[value_type](v))
 
-                i += 1
-
         ret = lib.cenv_reset(c_options, c_int32(num_options))
-        
+
         if ret != 0:
             raise RuntimeError(f"cenv_reset failed with error code {ret}")
         if self.render_mode == "human":
@@ -468,10 +516,14 @@ class CEnv(gym.Env):
             value_buffer_size = int(self.c_reset_data.observations[i].value_buffer_size)
             c_buffer_p = self.c_reset_data.observations[i].value_buffer.b
 
-            arr = _make_nd_array(c_buffer_p, (value_buffer_size,), dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type])
+            arr = _make_nd_array(
+                c_buffer_p,
+                (value_buffer_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type],
+            )
 
             observation[self.c_reset_data.observations[i].key.decode()] = arr
-        
+
         info = {}
 
         for i in range(self.c_reset_data.infos_size):
@@ -479,7 +531,11 @@ class CEnv(gym.Env):
             value_buffer_size = int(self.c_reset_data.infos[i].value_buffer_size)
             c_buffer_p = self.c_reset_data.infos[i].value_buffer.b
 
-            arr = _make_nd_array(c_buffer_p, (value_buffer_size,), dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type])
+            arr = _make_nd_array(
+                c_buffer_p,
+                (value_buffer_size,),
+                dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type],
+            )
 
             info[self.c_reset_data.infos[i].key.decode()] = arr
 
@@ -503,12 +559,24 @@ class CEnv(gym.Env):
 
         self._render_frame(lib)
         value_type = self.c_render_data.value_type
-        value_buffer_size = self.c_render_data.value_buffer_height * self.c_render_data.value_buffer_width * self.c_render_data.value_buffer_channels
+        value_buffer_size = (
+            self.c_render_data.value_buffer_height
+            * self.c_render_data.value_buffer_width
+            * self.c_render_data.value_buffer_channels
+        )
         c_buffer_p = self.c_render_data.value_buffer.b
 
-        arr = _make_nd_array(c_buffer_p, (value_buffer_size,), dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type])
+        arr = _make_nd_array(
+            c_buffer_p,
+            (value_buffer_size,),
+            dtype=CENV_VALUE_TYPE_TO_NUMPY_DTYPE[value_type],
+        )
 
-        return arr.reshape(self.c_render_data.value_buffer_height, self.c_render_data.value_buffer_width, self.c_render_data.value_buffer_channels)
+        return arr.reshape(
+            self.c_render_data.value_buffer_height,
+            self.c_render_data.value_buffer_width,
+            self.c_render_data.value_buffer_channels,
+        )
 
     def close(self) -> None:
         """Release native resources and remove the per-instance library copy."""

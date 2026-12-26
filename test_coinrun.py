@@ -1,21 +1,22 @@
-"""
-Smoke-test: CoinRun inside the Gymnasium API.
+"""Smoke-test: CoinRun inside the Gymnasium API.
 
 Run from the repo root:
     python test_coinrun.py
 """
 
-import sys
 import os
+import sys
 
 # Make sure both procgen2 and cenv packages are importable from the repo root
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np
 import gymnasium as gym
-import procgen2  # triggers registration
+
+import procgen2  # noqa: F401  # triggers registration
+
 
 def main():
+    """Run random actions in CoinRun and inspect the rendered frame."""
     print("=== Making env via gym.make ===")
     env = gym.make("procgen2/CoinRun-v0", render_mode="rgb_array")
 
@@ -31,7 +32,7 @@ def main():
     print("\n=== 200 random steps ===")
     total_reward = 0.0
     episodes = 0
-    for i in range(200):
+    for _ in range(200):
         # Sample from the 'action' MultiDiscrete space
         action_sample = env.action_space.sample()
         obs, reward, terminated, truncated, info = env.step(action_sample)
@@ -41,7 +42,7 @@ def main():
             episodes += 1
             obs, info = env.reset()
 
-    print(f"Steps done : 200")
+    print("Steps done : 200")
     print(f"Episodes   : {episodes}")
     print(f"Total reward: {total_reward}")
     print(f"Last screen shape: {obs['screen'].shape}")
@@ -55,6 +56,7 @@ def main():
 
     env.close()
     print("\nAll checks passed!")
+
 
 if __name__ == "__main__":
     main()
