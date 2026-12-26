@@ -1,7 +1,8 @@
 #include "common_assets.h"
+#include "../../native/asset_path.h"
 
 void Asset_Texture::load(const std::string &name) {
-    SDL_Surface* surface = IMG_Load(name.c_str());
+    SDL_Surface* surface = IMG_Load((asset_prefix + name).c_str());
 
     if (surface == nullptr)
         throw std::runtime_error("Could not load surface \"" + name + "\"!");

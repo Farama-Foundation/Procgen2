@@ -16,11 +16,14 @@ Procgen2 is a community rewrite of [OpenAI’s Procgen](https://github.com/opena
 
 ## Getting started
 
-This rewrite is available from source. The existing `procgen2` package on PyPI
-contains an older implementation. Follow the [build instructions](docs/development.md)
-to install the Python package and compile the games with CMake, SDL3 and SDL3_image.
+Use Python 3.11 or newer. The `procgen2` package currently on PyPI contains
+an older implementation. To install this rewrite, download the wheel for
+your platform from a successful [native wheel build](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml),
+unzip the artifact and run `python -m pip install path/to/file.whl`.
 
-Run this example from the repository root so CoinRun can find its assets.
+Each wheel includes the games, SDL and textures. You can also
+[build from source](docs/development.md). Run this example from outside the
+checkout to use the installed wheel.
 
 ```python
 import gymnasium as gym

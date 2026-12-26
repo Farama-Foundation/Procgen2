@@ -166,6 +166,8 @@ class CEnv(gym.Env):
         lib_file_path: str,
         render_mode: str | None = None,
         options: dict[str, Any] | None = None,
+        *,
+        asset_root: str | None = None,
     ) -> None:
         # Each CEnv instance needs its own isolated copy of the shared library.
         #
@@ -179,10 +181,23 @@ class CEnv(gym.Env):
         suffix = os.path.splitext(lib_file_path)[1]   # .dylib / .so / .dll
         tmp_fd, self._tmp_lib_path = tempfile.mkstemp(suffix=suffix)
         os.close(tmp_fd)
-        shutil.copy2(lib_file_path, self._tmp_lib_path)
 
-        # Load the isolated copy
-        self.lib = CDLL(self._tmp_lib_path)
+        # Configure the private copy before cenv_make loads the first textures.
+        try:
+            shutil.copy2(lib_file_path, self._tmp_lib_path)
+            self.lib = CDLL(self._tmp_lib_path)
+            if asset_root is not None:
+                set_root = getattr(self.lib, "cenv_set_asset_root", None)
+                if set_root is None:
+                    raise RuntimeError(
+                        f"{lib_file_path} lacks cenv_set_asset_root. Rebuild the game library."
+                    )
+                set_root.argtypes = [c_char_p]
+                set_root.restype = None
+                set_root(os.path.abspath(asset_root).encode("utf-8"))
+        except (OSError, RuntimeError):
+            os.unlink(self._tmp_lib_path)
+            raise
 
         # Set up functions for Python
         self.lib.cenv_get_env_version.argtypes = []

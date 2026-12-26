@@ -32,10 +32,11 @@ except PackageNotFoundError:
 if message := notifications.get("procgen2", {}).get(__version__):
     print(message, file=sys.stderr)
 
-# Resolve the shared-library path relative to this file's location.
-# The library is expected at games/<name>/build/lib<Name>.<ext>
+# Installed wheels keep both lib/ and assets/ inside the package. Editable
+# installs use per-game build directories and the checkout's assets/ instead.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_ROOT = os.path.dirname(_HERE)
+_PACKAGED = os.path.isdir(os.path.join(_HERE, "lib"))
+_ROOT = _HERE if _PACKAGED else os.path.dirname(_HERE)
 
 
 def _lib_path(game_dir: str, lib_name: str) -> str:
@@ -47,7 +48,10 @@ def _lib_path(game_dir: str, lib_name: str) -> str:
     else:
         ext = "so"
 
-    return os.path.join(_ROOT, "games", game_dir, "build", f"lib{lib_name}.{ext}")
+    filename = f"lib{lib_name}.{ext}"
+    if _PACKAGED:
+        return os.path.join(_ROOT, "lib", filename)
+    return os.path.join(_ROOT, "games", game_dir, "build", filename)
 
 
 def _make_env(
@@ -61,7 +65,13 @@ def _make_env(
     from cenv.cenv import CEnv
 
     lib = _lib_path(game_dir, lib_name)
+    if not os.path.isdir(os.path.join(_ROOT, "assets")):
+        raise FileNotFoundError(f"Missing Procgen2 assets directory under {_ROOT}")
     if not os.path.isfile(lib):
+        if _PACKAGED:
+            raise FileNotFoundError(
+                f"Missing native library {lib}. Reinstall the Procgen2 wheel."
+            )
         raise FileNotFoundError(
             f"{lib_name} shared library not found at:\n  {lib}\n"
             f"Build it with:\n"
@@ -73,7 +83,9 @@ def _make_env(
     if seed is not None:
         init_options["seed"] = seed
 
-    return CEnv(lib, render_mode=render_mode, options=init_options or None)
+    return CEnv(
+        lib, render_mode=render_mode, options=init_options or None, asset_root=_ROOT
+    )
 
 
 # ---------------------------------------------------------------------------

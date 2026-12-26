@@ -16,6 +16,7 @@ CMakeFiles/
 cmake_install.cmake
 Makefile
 *.cmake
+!native/SDL.cmake
 !CMakeLists.txt        # keep the source CMake files
 
 # Compiled shared libraries (if built in-tree rather than in build/)
@@ -36,6 +37,7 @@ __pycache__/
 *.egg-info/
 *.egg
 dist/
+wheelhouse/
 .eggs/
 
 # Virtual environments (common names)

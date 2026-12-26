@@ -6,6 +6,12 @@ To do this, environments are compiled into .so/.dylib/.dll files and loaded from
 
 This guide will show you how to use the CEnv interface to write your own environments.
 
+Procgen2 passes the directory containing `assets/` to `CEnv` with the optional
+`asset_root` keyword. When supplied, the library must export
+`void cenv_set_asset_root(const char* root)` and copy the UTF-8 path before
+returning. CEnv calls this function before `cenv_make`. Other CEnv libraries
+can omit it when they use the default `asset_root=None`.
+
 ## What Languages Will Work?
 
 Any language capable of producing shared object files. So generally, any compiled language that can produce:

@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=77.0.3", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=1.0,<2"]
+build-backend = "scikit_build_core.build"
 
 # ---------------------------------------------------------------------------
 # Project metadata
@@ -20,8 +20,6 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
 ]
 
-# Runtime Python dependencies only — the C++ shared libraries must be built
-# separately (see docs/development.md).
 dependencies = [
     "farama-notifications>=0.0.1",
     "gymnasium>=1.0.0",
@@ -46,14 +44,30 @@ dev = [
     "pyright",
 ]
 
-# ---------------------------------------------------------------------------
-# Package discovery
-# ---------------------------------------------------------------------------
-[tool.setuptools.packages.find]
-# Discovers 'procgen2' and 'cenv' automatically.
-where   = ["."]
-include = ["procgen2*", "cenv*"]
-exclude = ["games*", "assets*", "*.egg-info"]
+[tool.scikit-build]
+cmake.version = ">=3.24"
+wheel.packages = ["procgen2", "cenv"]
+# ctypes loads the libraries through the C ABI, independent of CPython's ABI.
+wheel.py-api = "py3"
+wheel.exclude = ["cenv/*.h", "cenv/*.c", "cenv/test_env.py", "cenv/*.md"]
+sdist.exclude = [
+    ".github", "docs", ".pytest_cache", "assets/**/*.textClipping",
+    "/procgen2-text.png", "/readme-logo-grey.png",
+]
+
+# Contributors build individual games in place, including on CI's test runners.
+[[tool.scikit-build.overrides]]
+if.state = "editable"
+wheel.cmake = false
+
+[tool.cibuildwheel]
+# Build one py3-none wheel per platform and test it on every supported CPython.
+build = "cp31[1-5]-manylinux_* cp31[1-5]-macosx_arm64"
+archs = ["native"]
+test-requires = ["pytest>=8"]
+test-sources = ["tests"]
+test-command = "python -I -m pytest --import-mode=importlib -q tests"
+test-environment = { SDL_VIDEO_DRIVER = "dummy" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
