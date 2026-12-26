@@ -1,20 +1,40 @@
 <p align="center">
   <a href="https://procgen2.farama.org/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/_static/img/procgen2-text-transparent-white.png">
-      <source media="(prefers-color-scheme: light)" srcset="docs/_static/img/procgen2-text-transparent.png">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Procgen2/main/docs/_static/img/procgen2-text-transparent-white.png">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Procgen2/main/docs/_static/img/procgen2-text-transparent.png">
       <img alt="Procgen2" src="https://raw.githubusercontent.com/Farama-Foundation/Procgen2/main/docs/_static/img/procgen2-text-transparent.png" width="500px">
     </picture>
   </a>
 </p>
 
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+
 Procgen2 is a community rewrite of [OpenAI’s Procgen](https://github.com/openai/procgen) that brings procedurally generated games to the [Gymnasium](https://gymnasium.farama.org/) API.
 
-[Documentation](https://procgen2.farama.org/) · [Build from source](https://procgen2.farama.org/development/) · [Contribute to docs](docs/README.md) · [Issues](https://github.com/Farama-Foundation/Procgen2/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
+[Documentation](https://procgen2.farama.org/) · [Build from source](https://procgen2.farama.org/main/development/) · [Contribute to docs](docs/README.md) · [Issues](https://github.com/Farama-Foundation/Procgen2/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Getting started
 
-Procgen2 is under active development and is not yet published on PyPI. Follow the [development guide](https://procgen2.farama.org/development/) to build the games from source.
+This rewrite is available from source. The existing `procgen2` package on PyPI
+contains an older implementation. Follow the [build instructions](docs/development.md)
+to install the Python package and compile the games with CMake, SDL3 and SDL3_image.
+
+Run this example from the repository root so CoinRun can find its assets.
+
+```python
+import gymnasium as gym
+import procgen2  # Register the games.
+
+with gym.make("procgen2/CoinRun-v0") as env:
+    obs, info = env.reset(seed=42)
+    env.action_space.seed(29)
+    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+    screen = obs["screen"].reshape(64, 64, 3)
+    print(screen.shape, reward)
+```
+
+Use `sorted(key for key in gym.registry if key.startswith("procgen2/"))` after importing Procgen2 to list the available games.
 
 ## Project background
 
