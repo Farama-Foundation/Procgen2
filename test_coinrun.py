@@ -17,7 +17,7 @@ import procgen2  # triggers registration
 
 def main():
     print("=== Making env via gym.make ===")
-    env = gym.make("procgen2/CoinRun-v0")
+    env = gym.make("procgen2/CoinRun-v0", render_mode="rgb_array")
 
     print(f"observation_space : {env.observation_space}")
     print(f"action_space      : {env.action_space}")

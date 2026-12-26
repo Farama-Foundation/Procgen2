@@ -1,5 +1,6 @@
 #include "../../cenv/cenv.h"
 #include "../../native/distribution_mode.h"
+#include "../../native/render_buffer.h"
 
 #include <cmath>
 #include <iostream>
@@ -41,13 +42,7 @@ float game_zoom = 0.3f; // Base game zoom level
 
 std::mt19937 rng;
 
-SDL_Surface* window_target; // Main render window
-SDL_Surface* obs_target; // Observation target
-SDL_Renderer* window_renderer;
-SDL_Renderer* obs_renderer;
-
-// Masking for SDL surfaces
-uint32_t rmask, gmask, bmask, amask;
+static RenderTargets targets;
 
 const int sub_steps = 4; // Physics sub-steps
 float dt = 1.0f / sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
@@ -143,7 +138,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     if (g_initialized) {
         cenv_close();
     }
-    g_initialized = true;
+    window_width = 512;
+    window_height = 512;
 
     // ---------------------- CEnv Interface ----------------------
 
@@ -170,6 +166,13 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         }
     }
     
+    if (!targets.open("CoinRun", render_mode, window_width, window_height,
+                      obs_width, obs_height, render_data))
+        return -1;
+    gr.window_renderer = targets.frame_renderer;
+    gr.obs_renderer = targets.obs_renderer;
+    g_initialized = true;
+
     // Allocate make data
     make_data.observation_spaces_size = 1;
     make_data.observation_spaces = (cenv_key_value*)malloc(sizeof(cenv_key_value));
@@ -214,47 +217,6 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     step_data.truncated = false;
     step_data.infos_size = 0;
     step_data.infos = NULL;
-
-    // Frame
-    render_data.value_type = CENV_VALUE_TYPE_BYTE;
-    render_data.value_buffer_height = window_height;
-    render_data.value_buffer_width = window_width;
-    render_data.value_buffer_channels = 3;
-    render_data.value_buffer.b = (uint8_t*)malloc(window_width * window_height * 3 * sizeof(uint8_t));
-
-    // ---------------------- Game ----------------------
-
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-    rmask = 0xff000000;
-    gmask = 0x00ff0000;
-    bmask = 0x0000ff00;
-    amask = 0x000000ff;
-#else
-    rmask = 0x000000ff;
-    gmask = 0x0000ff00;
-    bmask = 0x00ff0000;
-    amask = 0xff000000;
-#endif
-
-    SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
-
-    // When no human-visible window is needed, use the offscreen driver so the
-    // library works in headless / CI environments with no display server.
-    std::string render_mode_str(render_mode != nullptr ? render_mode : "");
-    if (render_mode_str != "human") {
-        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
-    }
-
-    SDL_Init(SDL_INIT_VIDEO);
-
-    window_target = SDL_CreateSurface(window_width, window_height, SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
-    obs_target = SDL_CreateSurface(obs_width, obs_height, SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
-
-    window_renderer = SDL_CreateSoftwareRenderer(window_target);
-    obs_renderer = SDL_CreateSoftwareRenderer(obs_target);
-
-    gr.window_renderer = window_renderer;
-    gr.obs_renderer = obs_renderer;
 
     // Seed RNG
     rng.seed(seed);
@@ -348,22 +310,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
     reset();
 
     render_game(true);
-
-    // Grab observation
-    SDL_LockSurface(obs_target);
-
-    uint8_t* pixels = (uint8_t*)obs_target->pixels;
-
-    for (int x = 0; x < obs_width; x++)
-        for (int y = 0; y < obs_height; y++) {
-            observation.value_buffer.b[0 + 3 * (y + obs_height * x)] = pixels[0 + 4 * (y + obs_height * x)];
-            observation.value_buffer.b[1 + 3 * (y + obs_height * x)] = pixels[1 + 4 * (y + obs_height * x)];
-            observation.value_buffer.b[2 + 3 * (y + obs_height * x)] = pixels[2 + 4 * (y + obs_height * x)];
-        }
-
-    SDL_UnlockSurface(obs_target);
-
-    return 0; // No error
+    return targets.read_observation(observation.value_buffer.b);
 }
 
 int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
@@ -400,42 +347,12 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
     // Render and grab pixels
     render_game(true);
-
-    // Grab observation
-    SDL_LockSurface(obs_target);
-
-    uint8_t* pixels = (uint8_t*)obs_target->pixels;
-
-    for (int x = 0; x < obs_width; x++)
-        for (int y = 0; y < obs_height; y++) {
-            observation.value_buffer.b[0 + 3 * (y + obs_height * x)] = pixels[0 + 4 * (y + obs_height * x)];
-            observation.value_buffer.b[1 + 3 * (y + obs_height * x)] = pixels[1 + 4 * (y + obs_height * x)];
-            observation.value_buffer.b[2 + 3 * (y + obs_height * x)] = pixels[2 + 4 * (y + obs_height * x)];
-        }
-
-    SDL_UnlockSurface(obs_target);
-
-    return 0; // No error
+    return targets.read_observation(observation.value_buffer.b);
 }
 
 int32_t cenv_render() {
     render_game(false);
-
-    // Grab pixels
-    SDL_LockSurface(window_target);
-
-    uint8_t* pixels = (uint8_t*)window_target->pixels;
-
-    for (int x = 0; x < window_width; x++)
-        for (int y = 0; y < window_height; y++) {
-            render_data.value_buffer.b[0 + 3 * (y + window_height * x)] = pixels[0 + 4 * (y + window_height * x)];
-            render_data.value_buffer.b[1 + 3 * (y + window_height * x)] = pixels[1 + 4 * (y + window_height * x)];
-            render_data.value_buffer.b[2 + 3 * (y + window_height * x)] = pixels[2 + 4 * (y + window_height * x)];
-        }
-
-    SDL_UnlockSurface(window_target);
-
-    return 0; // No error
+    return targets.present(render_data.value_buffer.b);
 }
 
 void cenv_close() {
@@ -455,19 +372,8 @@ void cenv_close() {
     manager_texture.clear();
 
     // Now it is safe to destroy the renderers and surfaces.
-    SDL_DestroyRenderer(window_renderer);
-    SDL_DestroyRenderer(obs_renderer);
-    window_renderer = nullptr;
-    obs_renderer = nullptr;
-    gr.window_renderer = nullptr;
-    gr.obs_renderer = nullptr;
-
-    SDL_DestroySurface(window_target);
-    SDL_DestroySurface(obs_target);
-    window_target = nullptr;
-    obs_target = nullptr;
-
-    SDL_Quit();
+    gr = Renderer{};
+    targets.close(render_data);
 
     // Full ECS reset so cenv_make can re-register components cleanly.
     c.full_reset();
@@ -497,10 +403,6 @@ void cenv_close() {
     // Observations
     free(observation.value_buffer.b);
     observation.value_buffer.b = nullptr;
-
-    // Frame
-    free(render_data.value_buffer.b);
-    render_data.value_buffer.b = nullptr;
 
     g_initialized = false;
 }

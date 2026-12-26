@@ -16,7 +16,8 @@ def check_native_lifecycle(env_id: str, action: int) -> None:
         assert lib is not None
         initial, _ = native.reset(seed=42)
         expected = native.step(action)
-        assert native.render().shape == (96, 128, 3)
+        frame = native.render()
+        assert isinstance(frame, np.ndarray) and frame.shape == (96, 128, 3)
 
         lib.cenv_close()
         assert not native.c_make_data.action_spaces
@@ -31,5 +32,5 @@ def check_native_lifecycle(env_id: str, action: int) -> None:
             np.testing.assert_equal(native.reset(seed=42)[0], initial)
             np.testing.assert_equal(native.step(action), expected)
             frame = native.render()
-            assert frame.shape == (512, 512, 3)
+            assert isinstance(frame, np.ndarray) and frame.shape == (512, 512, 3)
             assert frame.any()

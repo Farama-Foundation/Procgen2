@@ -74,6 +74,10 @@ test-sources = ["tests"]
 test-command = "python -I -m pytest --import-mode=importlib -q tests"
 test-environment = { SDL_VIDEO_DRIVER = "dummy" }
 
+[tool.cibuildwheel.linux]
+# SDL loads X11 dynamically, so headless users need no display libraries.
+before-all = "yum install -y libX11-devel libXext-devel"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

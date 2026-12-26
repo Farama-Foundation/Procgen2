@@ -1,4 +1,6 @@
 import pickle
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -31,9 +33,10 @@ def env_id(request):
     return request.param
 
 
-def test_gymnasium_api(env_id):
+def test_gymnasium_api(env_id, monkeypatch):
+    monkeypatch.setenv("SDL_VIDEO_DRIVER", "dummy")
     with gym.make(env_id) as env:
-        check_env(env.unwrapped, skip_render_check=True)
+        check_env(env.unwrapped)
         obs, _ = env.reset(seed=42)
         assert env.observation_space.contains(obs)
         assert obs["screen"].shape == (64 * 64 * 3,)
@@ -50,14 +53,69 @@ def test_gymnasium_api(env_id):
         np.testing.assert_array_equal(obs["screen"], initial_screen)
 
 
-def test_render(env_id):
-    with gym.make(env_id, render_mode="single_rgb_array") as env:
-        env.reset(seed=42)
+@pytest.mark.parametrize("mode", ["rgb_array", "single_rgb_array"])
+def test_render(env_id, mode):
+    with gym.make(env_id, render_mode=mode, width=127, height=95) as env:
+        assert env.render_mode == mode
+        assert mode in env.metadata["render_modes"]
+        assert env.metadata["render_fps"] == 15
+        obs, _ = env.reset(seed=42)
+        assert obs["screen"].shape == (64 * 64 * 3,)
         frame = env.render()
         assert isinstance(frame, np.ndarray)
-        assert frame.ndim == 3 and frame.shape[2] == 3
+        assert frame.shape == (95, 127, 3)
         assert frame.dtype == np.uint8
         assert frame.any()
+        original = frame.copy()
+        env.step({"action": np.array([7])})
+        next_frame = env.render()
+        assert isinstance(next_frame, np.ndarray)
+        assert not np.shares_memory(frame, next_frame)
+        np.testing.assert_array_equal(frame, original)
+
+
+def test_human_render(env_id, monkeypatch):
+    """Showing the game must not change the trajectory or depend on another instance."""
+    monkeypatch.setenv("SDL_VIDEO_DRIVER", "dummy")
+    with gym.make(env_id) as reference, gym.make(env_id, render_mode="human") as viewer:
+        assert "human" in viewer.metadata["render_modes"]
+        np.testing.assert_equal(reference.reset(seed=42), viewer.reset(seed=42))
+        assert viewer.render() is None
+        action = {"action": np.array([7])}
+        np.testing.assert_equal(reference.step(action), viewer.step(action))
+        reference.close()
+        viewer.reset(seed=43)
+        assert viewer.render() is None
+
+
+def test_render_without_mode():
+    with gym.make("procgen2/CoinRun-v0") as env:
+        env.reset(seed=42)
+        with pytest.raises(gym.error.Error, match="render_mode"):
+            env.render()
+
+
+def test_headless_render_without_video_driver(monkeypatch):
+    # SDL caches environment variables on first use, even across games.
+    monkeypatch.setenv("SDL_VIDEO_DRIVER", "no-such-driver")
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import gymnasium as gym
+import procgen2
+import pytest
+
+with gym.make("procgen2/Maze-v0", render_mode="rgb_array") as env:
+    env.reset(seed=42)
+    assert env.render().any()
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make("procgen2/Maze-v0", render_mode="human")
+""",
+        ],
+        check=True,
+    )
 
 
 def test_vector_env(env_id):
