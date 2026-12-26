@@ -12,13 +12,17 @@ Registration happens automatically on import:
 
 import os
 import sys
+from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
+from pkgutil import iter_modules
 from typing import TYPE_CHECKING, Any
 
 import gymnasium as gym
 import numpy as np
 from farama_notifications import notifications
 from gymnasium.utils.ezpickle import EzPickle
+
+from . import envs
 
 if TYPE_CHECKING:
     from cenv import CEnv
@@ -271,6 +275,11 @@ for env_class in (
     _CoinRunEnv,
     _JumperEnv,
     _MazeEnv,
+    # Each module in procgen2.envs provides a wrapper for one native game.
+    *(
+        import_module(module.name).Env
+        for module in iter_modules(envs.__path__, prefix=f"{envs.__name__}.")
+    ),
 ):
     gym.register(
         id=f"procgen2/{env_class._LIB_NAME}-v0",

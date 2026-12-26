@@ -249,6 +249,7 @@ class CEnv(gym.Env):
         ret = self.lib.cenv_make((render_mode or "").encode("ascii"), c_options, c_int32(num_options))
 
         if ret != 0:
+            self._release_library()
             raise RuntimeError(f"cenv_make failed with error code {ret}")
 
         # ---- Observation spaces ----
