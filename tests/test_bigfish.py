@@ -40,3 +40,9 @@ def test_swim_directions():
 
         assert not np.array_equal(play(1, 1), play(7, 7))
         assert not np.array_equal(play(3, 3), play(5, 5))
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 64), (64, -1), (65536, 65536)])
+def test_invalid_frame_size(width, height):
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make(ENV_ID, width=width, height=height)
