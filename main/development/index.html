@@ -354,16 +354,51 @@
 <h1>Development<a class="headerlink" href="#development" title="Link to this heading">¶</a></h1>
 <section id="installing-a-native-wheel">
 <h2>Installing a native wheel<a class="headerlink" href="#installing-a-native-wheel" title="Link to this heading">¶</a></h2>
-<p>Use Python 3.11 or newer. Download the artifact for Linux x86-64, Linux ARM64
-or macOS Apple silicon from <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml">the wheel workflow</a>.
-Unzip it and pass the extracted <code class="docutils literal notranslate"><span class="pre">.whl</span></code> file to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span></code>. The
+<p>Use Python 3.11 or newer. Download the artifact that matches your Python
+interpreter from <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml">the wheel workflow</a>.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Platform</p></th>
+<th class="head"><p>Architecture</p></th>
+<th class="head"><p>Artifact</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Linux</p></td>
+<td><p>x86-64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-ubuntu-latest</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Linux</p></td>
+<td><p>ARM64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-ubuntu-24.04-arm</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>macOS</p></td>
+<td><p>Apple silicon</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-macos-latest</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Windows</p></td>
+<td><p>x86-64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-windows-latest</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Windows</p></td>
+<td><p>ARM64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-windows-11-arm</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On Windows, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(sysconfig.get_platform())&quot;</span></code>.
+Choose x86-64 for <code class="docutils literal notranslate"><span class="pre">win-amd64</span></code> or ARM64 for <code class="docutils literal notranslate"><span class="pre">win-arm64</span></code>.</p>
+<p>Unzip it and pass the extracted <code class="docutils literal notranslate"><span class="pre">.whl</span></code> file to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span></code>. The
 wheel contains all seven games, their PNG assets and statically linked SDL
 libraries. It uses the C ABI, so all supported Python versions on a platform
 can use the same wheel.</p>
 </section>
 <section id="building-a-wheel-or-installing-from-source">
 <h2>Building a wheel or installing from source<a class="headerlink" href="#building-a-wheel-or-installing-from-source" title="Link to this heading">¶</a></h2>
-<p>With a C and C++14 toolchain installed, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> at the
+<p>Install a C and C++ toolchain (MSVC with C++20 on Windows or GCC/Clang with
+C++14 on Linux and macOS). Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> at the
 repository root to build and install the package. To keep the source archive
 and wheel for later use, run the following commands in a fresh checkout.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>build

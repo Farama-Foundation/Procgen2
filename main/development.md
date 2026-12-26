@@ -2,8 +2,20 @@
 
 ## Installing a native wheel
 
-Use Python 3.11 or newer. Download the artifact for Linux x86-64, Linux ARM64
-or macOS Apple silicon from [the wheel workflow](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml).
+Use Python 3.11 or newer. Download the artifact that matches your Python
+interpreter from [the wheel workflow](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml).
+
+| Platform   | Architecture   | Artifact                 |
+|------------|----------------|--------------------------|
+| Linux      | x86-64         | `wheel-ubuntu-latest`    |
+| Linux      | ARM64          | `wheel-ubuntu-24.04-arm` |
+| macOS      | Apple silicon  | `wheel-macos-latest`     |
+| Windows    | x86-64         | `wheel-windows-latest`   |
+| Windows    | ARM64          | `wheel-windows-11-arm`   |
+
+On Windows, run `python -c "import sysconfig; print(sysconfig.get_platform())"`.
+Choose x86-64 for `win-amd64` or ARM64 for `win-arm64`.
+
 Unzip it and pass the extracted `.whl` file to `python -m pip install`. The
 wheel contains all seven games, their PNG assets and statically linked SDL
 libraries. It uses the C ABI, so all supported Python versions on a platform
@@ -11,7 +23,8 @@ can use the same wheel.
 
 ## Building a wheel or installing from source
 
-With a C and C++14 toolchain installed, run `python -m pip install .` at the
+Install a C and C++ toolchain (MSVC with C++20 on Windows or GCC/Clang with
+C++14 on Linux and macOS). Run `python -m pip install .` at the
 repository root to build and install the package. To keep the source archive
 and wheel for later use, run the following commands in a fresh checkout.
 
