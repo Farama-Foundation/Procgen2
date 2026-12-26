@@ -1,5 +1,7 @@
 #include "tilemap.h"
 
+#include <cstddef>
+
 void System_Tilemap::init() {
     id_to_textures.resize(num_ids);
 
@@ -38,7 +40,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     this->map_width = main_width;
     this->map_height = main_height;
 
-    tile_ids.assign(map_width * map_height, empty);
+    tile_ids.assign(static_cast<std::size_t>(map_width) * map_height, empty);
 
     auto randn = [&](int n) -> int {
         if (n <= 1) return 0;

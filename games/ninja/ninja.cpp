@@ -1,5 +1,6 @@
 #include "../../cenv/cenv.h"
 #include "../../native/distribution_mode.h"
+#include "../../native/render_buffer.h"
 
 #include <cmath>
 #include <ctime>
@@ -130,7 +131,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     if (g_initialized)
         cenv_close();
-    g_initialized = true;
+    window_width = 512;
+    window_height = 512;
 
     unsigned int seed = time(nullptr);
 
@@ -147,6 +149,11 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
             window_height = options[i].value.i;
         }
     }
+
+    render_data.value_buffer.b = allocate_rgb_frame(window_width, window_height);
+    if (!render_data.value_buffer.b)
+        return -1;
+    g_initialized = true;
 
     make_data.observation_spaces_size = 1;
     make_data.observation_spaces = (cenv_key_value*)malloc(sizeof(cenv_key_value));
@@ -187,7 +194,6 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     render_data.value_buffer_height = window_height;
     render_data.value_buffer_width = window_width;
     render_data.value_buffer_channels = 3;
-    render_data.value_buffer.b = (uint8_t*)malloc(window_width * window_height * 3 * sizeof(uint8_t));
 
 #if SDL_BYTEORDER == SDL_BIG_ENDIAN
     rmask = 0xff000000;

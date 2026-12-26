@@ -43,3 +43,9 @@ def test_throwing_star():
 
         assert not np.array_equal(play(9), play(4))
         np.testing.assert_array_equal(play(9, 9), play(9, 4))
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 64), (64, -1), (65536, 65536)])
+def test_invalid_frame_size(width, height):
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make(ENV_ID, width=width, height=height)
