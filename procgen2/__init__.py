@@ -106,6 +106,7 @@ class _ProcGen2Env(gym.Env, EzPickle):
 
     _GAME_DIR: str
     _LIB_NAME: str
+    _MAX_EPISODE_STEPS = 1000
 
     def __init__(
         self, render_mode: str | None = None, seed: int | None = None, **options: Any
@@ -113,12 +114,18 @@ class _ProcGen2Env(gym.Env, EzPickle):
         # EzPickle stores these exact args so __reduce__ can reconstruct us.
         EzPickle.__init__(self, render_mode=render_mode, seed=seed, **options)
 
+        seed, options = self._prepare_options(seed, options.copy())
         self._env = _make_env(
             self._GAME_DIR, self._LIB_NAME, render_mode, seed, options
         )
         self.observation_space = self._env.observation_space
         self.action_space = self._env.action_space
         self.render_mode = render_mode
+
+    def _prepare_options(
+        self, seed: int | None, options: dict[str, Any]
+    ) -> tuple[int | None, dict[str, Any]]:
+        return seed, options
 
     # ------------------------------------------------------------------
     # Gymnasium interface
@@ -128,6 +135,7 @@ class _ProcGen2Env(gym.Env, EzPickle):
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
         """Start a new level, optionally reseeding the game."""
+        seed, options = self._prepare_options(seed, dict(options or {}))
         super().reset(seed=seed)  # sets self._np_random (required by check_env)
         return self._env.reset(seed=seed, options=options)
 
@@ -146,12 +154,60 @@ class _ProcGen2Env(gym.Env, EzPickle):
         self._env.close()
 
 
+DISTRIBUTION_MODE = {
+    "easy": 0,
+    "hard": 1,
+    "extreme": 2,
+    "memory": 10,
+    "exploration": 20,
+}
+
+
+class _ModeEnv(_ProcGen2Env):
+    """Select a distribution at construction or change it for subsequent resets."""
+
+    _DEFAULT_MODE = "hard"
+    _EXPLORATION_SEED: int | None = None
+    _distribution_mode: int | None = None
+
+    def _prepare_options(
+        self, seed: int | None, options: dict[str, Any]
+    ) -> tuple[int | None, dict[str, Any]]:
+        requested = options.get(
+            "distribution_mode",
+            self._DEFAULT_MODE
+            if self._distribution_mode is None
+            else self._distribution_mode,
+        )
+        mode = (
+            DISTRIBUTION_MODE.get(requested.lower())
+            if isinstance(requested, str)
+            else requested
+        )
+        if (
+            isinstance(mode, bool)
+            or not isinstance(mode, int)
+            or mode not in DISTRIBUTION_MODE.values()
+        ):
+            raise ValueError(f"{requested!r} is not a valid distribution mode")
+        native_mode = mode
+        if mode == DISTRIBUTION_MODE["exploration"]:
+            if self._EXPLORATION_SEED is None:
+                raise ValueError(f"{self._LIB_NAME} does not support exploration mode")
+            native_mode = DISTRIBUTION_MODE["hard"]
+            seed = self._EXPLORATION_SEED
+            options.pop("seed", None)
+        self._distribution_mode = mode
+        options["distribution_mode"] = native_mode
+        return seed, options
+
+
 # ---------------------------------------------------------------------------
 # Per-game concrete classes
 # ---------------------------------------------------------------------------
 
 
-class _CoinRunEnv(_ProcGen2Env):
+class _CoinRunEnv(_ModeEnv):
     """
     CoinRun — classic platformer. Reach the coin, avoid hazards.
 
@@ -161,9 +217,10 @@ class _CoinRunEnv(_ProcGen2Env):
 
     _GAME_DIR = "coinrun"
     _LIB_NAME = "CoinRun"
+    _EXPLORATION_SEED = 1949448038
 
 
-class _ClimberEnv(_ProcGen2Env):
+class _ClimberEnv(_ModeEnv):
     """
     Climber — collect all stars on a vertical platformer map.
 
@@ -173,31 +230,37 @@ class _ClimberEnv(_ProcGen2Env):
 
     _GAME_DIR = "climber"
     _LIB_NAME = "Climber"
+    _EXPLORATION_SEED = 1561126160
 
 
-class _BossFightEnv(_ProcGen2Env):
+class _BossFightEnv(_ModeEnv):
     _GAME_DIR = "bossfight"
     _LIB_NAME = "BossFight"
 
 
-class _CaveFlyerEnv(_ProcGen2Env):
+class _CaveFlyerEnv(_ModeEnv):
     _GAME_DIR = "caveflyer"
     _LIB_NAME = "CaveFlyer"
+    _EXPLORATION_SEED = 1259048185
 
 
-class _ChaserEnv(_ProcGen2Env):
+class _ChaserEnv(_ModeEnv):
     _GAME_DIR = "chaser"
     _LIB_NAME = "Chaser"
+    _DEFAULT_MODE = "easy"  # Preserve Chaser-v0's original level distribution.
 
 
-class _JumperEnv(_ProcGen2Env):
+class _JumperEnv(_ModeEnv):
     _GAME_DIR = "jumper"
     _LIB_NAME = "Jumper"
+    _MAX_EPISODE_STEPS = 2000  # Memory mode allows longer episodes.
+    _EXPLORATION_SEED = 1434825276
 
 
-class _MazeEnv(_ProcGen2Env):
+class _MazeEnv(_ModeEnv):
     _GAME_DIR = "maze"
     _LIB_NAME = "Maze"
+    _EXPLORATION_SEED = 158988835
 
 
 for env_class in (
@@ -211,6 +274,6 @@ for env_class in (
 ):
     gym.register(
         id=f"procgen2/{env_class._LIB_NAME}-v0",
-        entry_point=f"procgen2:{env_class.__name__}",
-        max_episode_steps=1000,
+        entry_point=f"{env_class.__module__}:{env_class.__name__}",
+        max_episode_steps=env_class._MAX_EPISODE_STEPS,
     )

@@ -1,4 +1,5 @@
 #include "../../cenv/cenv.h"
+#include "../../native/distribution_mode.h"
 
 #include <cmath>
 #include <iostream>
@@ -7,6 +8,7 @@
 #include "common_systems.h"
 
 const int version = 100;
+int distribution_mode = DIST_HARD;
 const bool show_log = false;
 
 // ---------------------- CEnv Interface ----------------------
@@ -54,6 +56,24 @@ std::shared_ptr<System_Particles> particles;
 
 System_Tilemap::Config tilemap_config;
 int current_map_theme = 0;
+int episode_timeout = 1000;
+int curr_step = 0;
+
+static void apply_distribution_mode() {
+    if (distribution_mode == DIST_MEMORY) {
+        tilemap_config.mode = memory_mode;
+        episode_timeout = 2000;
+        game_zoom = 0.3f;
+    } else if (distribution_mode == DIST_EASY) {
+        tilemap_config.mode = easy_mode;
+        episode_timeout = 1000;
+        game_zoom = 0.3f * 16.0f / 12.0f;
+    } else {
+        tilemap_config.mode = hard_mode;
+        episode_timeout = 1000;
+        game_zoom = 0.3f;
+    }
+}
 
 // Big list of different background images
 std::vector<std::string> background_names {
@@ -127,6 +147,7 @@ int32_t cenv_get_env_version() {
 }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     // ---------------------- CEnv Interface ----------------------
 
     unsigned int seed = time(nullptr);
@@ -297,12 +318,14 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     compass_bar.load("assets/custom/jumper_compass_bar.png");
 
     // Reset spawns entities while generating map
+    apply_distribution_mode();
     reset();
 
     return 0; // No error
 }
 
 int32_t cenv_reset(cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     // Parse options
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
@@ -314,6 +337,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
         }
     }
 
+    apply_distribution_mode();
     reset();
 
     render_game(true);
@@ -364,6 +388,10 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
         if (step_data.terminated)
             break;
+    }
+
+    if (++curr_step >= episode_timeout) {
+        step_data.truncated = true;
     }
 
     // Render and grab pixels
@@ -468,42 +496,44 @@ void render_game(bool is_obs) {
     sprite_render->render(positive_z);
     agent->render();
 
-    // Draw compass
-    const float compass_size = 200.0f;
-    const Vector2 compass_offset{ -32.0f, 32.0f };
+    // Draw compass (hidden in memory mode, matching original)
+    if (tilemap_config.mode != memory_mode) {
+        const float compass_size = 200.0f;
+        const Vector2 compass_offset{ -32.0f, 32.0f };
 
-    Vector2 to_goal = agent->getInfo().to_goal;
+        Vector2 to_goal = agent->getInfo().to_goal;
 
-    float angle = std::atan2(to_goal.y, to_goal.x) * 180.0f / M_PI;
-    float dist = std::sqrt(to_goal.x * to_goal.x + to_goal.y * to_goal.y);
-    float dist_inv = 1.0f / std::max(0.0001f, dist);
-    Vector2 dir = Vector2{ to_goal.x * dist_inv, to_goal.y * dist_inv };
-    float ratio = std::min(1.0f, dist / (tilemap->get_width() * 1.414f));
+        float angle = std::atan2(to_goal.y, to_goal.x) * 180.0f / M_PI;
+        float dist = std::sqrt(to_goal.x * to_goal.x + to_goal.y * to_goal.y);
+        float dist_inv = 1.0f / std::max(0.0001f, dist);
+        Vector2 dir = Vector2{ to_goal.x * dist_inv, to_goal.y * dist_inv };
+        float ratio = std::min(1.0f, dist / (tilemap->get_width() * 1.414f));
 
-    // Compass circle
-    {
-        SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * game_zoom + compass_offset.x * game_zoom, compass_offset.y * game_zoom, compass_size * game_zoom, compass_size * game_zoom };
+        // Compass circle
+        {
+            SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * game_zoom + compass_offset.x * game_zoom, compass_offset.y * game_zoom, compass_size * game_zoom, compass_size * game_zoom };
 
-        SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_circle.obs_texture : compass_circle.window_texture, NULL, &dst_rect, 0.0f, NULL, SDL_FLIP_NONE);
-    }
+            SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_circle.obs_texture : compass_circle.window_texture, NULL, &dst_rect, 0.0f, NULL, SDL_FLIP_NONE);
+        }
 
-    // Compass needle
-    {
+        // Compass needle
+        {
 
-        SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * 0.75f * game_zoom + compass_offset.x * game_zoom, compass_size * 0.5f * game_zoom + compass_offset.y * game_zoom, compass_size * 0.5f * game_zoom, compass_size * 0.1f * game_zoom };
+            SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * 0.75f * game_zoom + compass_offset.x * game_zoom, compass_size * 0.5f * game_zoom + compass_offset.y * game_zoom, compass_size * 0.5f * game_zoom, compass_size * 0.1f * game_zoom };
 
-        dst_rect.x += compass_size * 0.25f * dir.x * game_zoom;
-        dst_rect.y += compass_size * 0.25f * dir.y * game_zoom;
+            dst_rect.x += compass_size * 0.25f * dir.x * game_zoom;
+            dst_rect.y += compass_size * 0.25f * dir.y * game_zoom;
 
-        SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_needle.obs_texture : compass_needle.window_texture, NULL, &dst_rect, angle, NULL, SDL_FLIP_NONE);
-    }
+            SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_needle.obs_texture : compass_needle.window_texture, NULL, &dst_rect, angle, NULL, SDL_FLIP_NONE);
+        }
 
-    // Compass bar
-    {
+        // Compass bar
+        {
 
-        SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * game_zoom + compass_offset.x * game_zoom, compass_size * game_zoom + compass_offset.y * game_zoom, compass_size * game_zoom * ratio, compass_size * 0.15f * game_zoom };
+            SDL_FRect dst_rect{ static_cast<float>(width) - compass_size * game_zoom + compass_offset.x * game_zoom, compass_size * game_zoom + compass_offset.y * game_zoom, compass_size * game_zoom * ratio, compass_size * 0.15f * game_zoom };
 
-        SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_bar.obs_texture : compass_bar.window_texture, NULL, &dst_rect, 0.0f, NULL, SDL_FLIP_NONE);
+            SDL_RenderTextureRotated(gr.get_renderer(), is_obs ? compass_bar.obs_texture : compass_bar.window_texture, NULL, &dst_rect, 0.0f, NULL, SDL_FLIP_NONE);
+        }
     }
 
     // Flush SDL3 draw calls before CEnv reads the surface pixels.
@@ -512,6 +542,7 @@ void render_game(bool is_obs) {
 
 void reset() {
     c.clear_entities();
+    curr_step = 0;
 
     tilemap->regenerate(rng, tilemap_config);
     const auto &spawn = c.get_component<Component_Transform>(*agent->entities.begin());

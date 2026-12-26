@@ -1,4 +1,5 @@
 #include "../../cenv/cenv.h"
+#include "../../native/distribution_mode.h"
 
 #include <cmath>
 #include <iostream>
@@ -8,6 +9,7 @@
 #include "common_systems.h"
 
 const int version = 100;
+int distribution_mode = DIST_HARD;
 const bool show_log = false;
 
 // ---------------------- CEnv Interface ----------------------
@@ -58,6 +60,15 @@ std::shared_ptr<System_Agent> agent;
 System_Tilemap::Config tilemap_config;
 int current_map_theme = 0;
 
+static void apply_distribution_mode() {
+    if (distribution_mode == DIST_MEMORY)
+        tilemap_config.mode = memory_mode;
+    else if (distribution_mode == DIST_EASY)
+        tilemap_config.mode = easy_mode;
+    else
+        tilemap_config.mode = hard_mode;
+}
+
 // Big list of different background images
 std::vector<std::string> background_names {
     "assets/topdown_backgrounds/floortiles.png",
@@ -85,6 +96,7 @@ int32_t cenv_get_env_version() {
 }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     // ---------------------- CEnv Interface ----------------------
 
     unsigned int seed = time(nullptr);
@@ -235,6 +247,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     for (int i = 0; i < background_names.size(); i++)
         background_textures[i].load(background_names[i]);
 
+    apply_distribution_mode();
+
     // Reset spawns entities while generating map
     reset();
 
@@ -242,6 +256,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
 }
 
 int32_t cenv_reset(cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     // Parse options
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
@@ -253,6 +268,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
         }
     }
 
+    apply_distribution_mode();
     reset();
 
     render_game(true);

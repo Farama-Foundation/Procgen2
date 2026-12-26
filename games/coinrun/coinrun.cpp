@@ -1,4 +1,5 @@
 #include "../../cenv/cenv.h"
+#include "../../native/distribution_mode.h"
 
 #include <cmath>
 #include <iostream>
@@ -7,6 +8,7 @@
 #include "common_systems.h"
 
 const int version = 100;
+int distribution_mode = DIST_HARD;
 const bool show_log = false;
 
 // ---------------------- CEnv Interface ----------------------
@@ -61,6 +63,10 @@ std::shared_ptr<System_Particles> particles;
 
 System_Tilemap::Config tilemap_config;
 int current_map_theme = 0;
+
+static void apply_distribution_mode() {
+    tilemap_config.easy_mode = (distribution_mode == DIST_EASY);
+}
 
 // Big list of different background images
 std::vector<std::string> background_names {
@@ -131,6 +137,7 @@ int32_t cenv_get_env_version() {
 }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     // If the library was already initialised (e.g. a second Python wrapper
     // was constructed), fully close the previous instance first.
     if (g_initialized) {
@@ -318,12 +325,14 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         background_textures[i].load(background_names[i]);
 
     // Reset spawns entities while generating map
+    apply_distribution_mode();
     reset();
 
     return 0; // No error
 }
 
 int32_t cenv_reset(cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     // Parse options
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
@@ -335,6 +344,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
         }
     }
 
+    apply_distribution_mode();
     reset();
 
     render_game(true);
@@ -540,6 +550,9 @@ void reset() {
 
     current_background_index = background_dist(rng);
 
+    if (tilemap_config.easy_mode)
+        current_background_index = 0;
+
     std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
 
     current_background_offset_x = dist01(rng);
@@ -560,12 +573,14 @@ void reset() {
 
     // Determine themes
     std::uniform_int_distribution<int> agent_theme_dist(0, agent_themes.size() - 1);
-
-    current_agent_theme = agent_theme_dist(rng);
-
     std::uniform_int_distribution<int> map_theme_dist(0, wall_themes.size() - 1);
 
+    current_agent_theme = agent_theme_dist(rng);
     current_map_theme = map_theme_dist(rng);
+    if (tilemap_config.easy_mode) {
+        current_agent_theme = 0;
+        current_map_theme = 0;
+    }
 
     // Clear before next render to remove now destroyed entities from previous episode
     sprite_render->clear_render();
