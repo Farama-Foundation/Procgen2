@@ -1,0 +1,33 @@
+name: Check documentation links
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linkcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r docs/requirements.txt
+      - name: Build HTML and its linked Markdown pages
+        run: |
+          sphinx-build -W -b dirhtml docs _build
+          sphinx-build -W -b markdown -d _build/.doctrees docs _build_md
+          (cd _build_md && find . -name '*.md' -exec cp --parents -t ../_build {} +)
+      - name: Check the README and generated pages
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --include-fragments --index-files index.html
+            README.md '_build/**/index.html' '_build/**/*.md'
