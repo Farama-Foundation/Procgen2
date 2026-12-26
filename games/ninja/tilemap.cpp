@@ -43,12 +43,11 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     tile_ids.assign(static_cast<std::size_t>(map_width) * map_height, empty);
 
     auto randn = [&](int n) -> int {
-        if (n <= 1) return 0;
+        if (n <= 1)
+            return 0;
         return std::uniform_int_distribution<int>(0, n - 1)(rng);
     };
-    auto rand01 = [&]() {
-        return std::uniform_real_distribution<float>(0.0f, 1.0f)(rng);
-    };
+    auto rand01 = [&]() { return std::uniform_real_distribution<float>(0.0f, 1.0f)(rng); };
 
     // init_floor_and_walls
     set_area(0, 0, main_width, 1, wall_mid);
@@ -63,7 +62,8 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     int inc_dy = 4;
     if (cfg.easy_mode) {
         min_gap -= 1;
-        if (min_gap < 0) min_gap = 0;
+        if (min_gap < 0)
+            min_gap = 0;
         min_plat_w = 3;
         inc_dy = 2;
     }
@@ -102,9 +102,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
             if (dy > max_dy)
                 dy = max_dy;
 
-            if (curr_y >= main_height - 15)
-                dy *= -1;
-            else if (curr_y >= 5 && rand01() < 0.4f)
+            if (curr_y >= main_height - 15 || (curr_y >= 5 && rand01() < 0.4f))
                 dy *= -1;
 
             curr_y += dy;
@@ -139,20 +137,17 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     }
 
     static const char* shrooms[] = {
-        "assets/platformer/shroom1.png",
-        "assets/platformer/shroom2.png",
-        "assets/platformer/shroom3.png",
-        "assets/platformer/shroom4.png",
-        "assets/platformer/shroom5.png",
-        "assets/platformer/shroom6.png",
+        "assets/platformer/shroom1.png", "assets/platformer/shroom2.png", "assets/platformer/shroom3.png",
+        "assets/platformer/shroom4.png", "assets/platformer/shroom5.png", "assets/platformer/shroom6.png",
     };
 
     Entity goal = c.create_entity();
-    Vector2 gpos{ curr_x + 0.5f, world_y_from_orig(curr_y + 0.5f) };
-    c.add_component(goal, Component_Transform{ .position{ gpos } });
-    c.add_component(goal, Component_Sprite{ .position{ -0.5f, -0.5f }, .z = 1.0f, .texture = &manager_texture.get(shrooms[randn(6)]) });
+    Vector2 gpos{curr_x + 0.5f, world_y_from_orig(curr_y + 0.5f)};
+    c.add_component(goal, Component_Transform{.position{gpos}});
+    c.add_component(
+        goal, Component_Sprite{.position{-0.5f, -0.5f}, .z = 1.0f, .texture = &manager_texture.get(shrooms[randn(6)])});
     c.add_component(goal, Component_Goal{});
-    c.add_component(goal, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f } });
+    c.add_component(goal, Component_Collision{.bounds{-0.5f, -0.5f, 1.0f, 1.0f}});
 
     set_area(curr_x, curr_y - 1, 1, 1, wall_mid);
     set_area(curr_x, curr_y + 6, 1, main_height - curr_y - 6, wall_mid);
@@ -167,12 +162,10 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
 }
 
 void System_Tilemap::render(int theme) {
-    Rectangle camera_aabb{
-        (gr.camera_position.x - gr.camera_size.x * 0.5f / gr.camera_scale) * pixels_to_unit,
-        (gr.camera_position.y - gr.camera_size.y * 0.5f / gr.camera_scale) * pixels_to_unit,
-        gr.camera_size.x * pixels_to_unit / gr.camera_scale,
-        gr.camera_size.y * pixels_to_unit / gr.camera_scale
-    };
+    Rectangle camera_aabb{(gr.camera_position.x - gr.camera_size.x * 0.5f / gr.camera_scale) * pixels_to_unit,
+                          (gr.camera_position.y - gr.camera_size.y * 0.5f / gr.camera_scale) * pixels_to_unit,
+                          gr.camera_size.x * pixels_to_unit / gr.camera_scale,
+                          gr.camera_size.y * pixels_to_unit / gr.camera_scale};
 
     int lower_x = std::floor(camera_aabb.x);
     int lower_y = std::floor(camera_aabb.y);
@@ -191,12 +184,13 @@ void System_Tilemap::render(int theme) {
             else
                 tex = &id_to_textures[id][0];
 
-            gr.render_texture(tex, Vector2{ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
+            gr.render_texture(tex, Vector2{x * unit_to_pixels, y * unit_to_pixels}, unit_to_pixels / tex->width);
         }
     }
 }
 
-std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func) {
+std::pair<Vector2, bool>
+System_Tilemap::get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func) {
     bool collided = false;
 
     int lower_x = std::floor(rectangle.x);
@@ -204,7 +198,7 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
     int upper_x = std::ceil(rectangle.x + rectangle.width);
     int upper_y = std::ceil(rectangle.y + rectangle.height);
 
-    Vector2 center{ rectangle.x + rectangle.width * 0.5f, rectangle.y + rectangle.height * 0.5f };
+    Vector2 center{rectangle.x + rectangle.width * 0.5f, rectangle.y + rectangle.height * 0.5f};
 
     Rectangle tile;
     tile.width = 1.0f;
@@ -221,7 +215,7 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
             tile.y = y;
             Rectangle collision = get_collision_overlap(rectangle, tile);
             if (collision.width != 0.0f || collision.height != 0.0f) {
-                Vector2 collision_center{ collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f };
+                Vector2 collision_center{collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f};
                 if (collision.width > collision.height) {
                     rectangle.y = (collision_center.y > center.y ? tile.y - rectangle.height : tile.y + tile.height);
                     collided = true;
@@ -241,7 +235,7 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
             tile.y = y;
             Rectangle collision = get_collision_overlap(rectangle, tile);
             if (collision.width != 0.0f || collision.height != 0.0f) {
-                Vector2 collision_center{ collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f };
+                Vector2 collision_center{collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f};
                 if (collision.width <= collision.height) {
                     rectangle.x = (collision_center.x > center.x ? tile.x - rectangle.width : tile.x + tile.width);
                     collided = true;
@@ -250,5 +244,5 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
         }
     }
 
-    return std::make_pair(Vector2{ rectangle.x, rectangle.y }, collided);
+    return std::make_pair(Vector2{rectangle.x, rectangle.y}, collided);
 }

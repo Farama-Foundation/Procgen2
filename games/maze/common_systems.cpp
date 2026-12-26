@@ -22,8 +22,8 @@ void System_Sprite_Render::update(float dt) {
             animation.t += dt;
 
             int frames_advance = animation.t * animation.rate;
-            animation.t -= frames_advance / animation.rate; 
-                
+            animation.t -= frames_advance / animation.rate;
+
             animation.frame_index = (animation.frame_index + frames_advance) % animation.frames.size();
 
             sprite.texture = animation.frames[animation.frame_index];
@@ -32,11 +32,12 @@ void System_Sprite_Render::update(float dt) {
         render_entities[index] = std::make_pair(sprite.z, e);
         index++;
     }
-    
+
     // Sort sprites
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -59,13 +60,14 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture,
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
-void System_Agent::init() {
-    agent_texture.load("assets/kenney/Enemies/mouse_move.png");
-}
+void System_Agent::init() { agent_texture.load("assets/kenney/Enemies/mouse_move.png"); }
 
 bool System_Agent::update(float dt, const std::shared_ptr<System_Goal> &goal, int action) {
     bool alive = true;
@@ -91,25 +93,30 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Goal> &goal, in
         int movement_y = movement_x ? 0 : -(agent.action % 3 - 1);
 
         if (movement_x) {
-            Tile_ID id = tilemap->get(static_cast<int>(transform.position.x + movement_x), tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
+            Tile_ID id = tilemap->get(static_cast<int>(transform.position.x + movement_x),
+                                      tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
             if (id == empty) {
-              transform.position.x = static_cast<int>(transform.position.x + movement_x) + 0.5f;
+                transform.position.x = static_cast<int>(transform.position.x + movement_x) + 0.5f;
             }
         } else if (movement_y) {
-            Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - static_cast<int>(transform.position.y + movement_y));
+            Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
+                                      tilemap->get_height() - 1 - static_cast<int>(transform.position.y + movement_y));
             if (id == empty) {
-              transform.position.y = static_cast<int>(transform.position.y + movement_y) + 0.5f;
+                transform.position.y = static_cast<int>(transform.position.y + movement_y) + 0.5f;
             }
         }
 
-         Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
+        Rectangle world_collision{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                                  collision.bounds.width, collision.bounds.height};
         // Go through all goals
         for (auto const &g : goal->get_entities()) {
             auto const &goal_transform = c.get_component<Component_Transform>(g);
             auto const &goal_collision = c.get_component<Component_Collision>(g);
 
             // World space
-            Rectangle goal_world_collision{ goal_transform.position.x + goal_collision.bounds.x, goal_transform.position.y + goal_collision.bounds.y, goal_collision.bounds.width, goal_collision.bounds.height };
+            Rectangle goal_world_collision{goal_transform.position.x + goal_collision.bounds.x,
+                                           goal_transform.position.y + goal_collision.bounds.y,
+                                           goal_collision.bounds.width, goal_collision.bounds.height};
 
             if (check_collision(world_collision, goal_world_collision)) {
                 achieved_goal = true;
@@ -145,8 +152,11 @@ void System_Agent::render() {
         auto const &transform = c.get_component<Component_Transform>(e);
 
         float agent_scale = 1.0f;
-        Vector2 agent_offset{ -0.5f, -0.5f };
+        Vector2 agent_offset{-0.5f, -0.5f};
 
-        gr.render_texture(&agent_texture, Vector2{ (transform.position.x + agent_offset.x) * unit_to_pixels, (transform.position.y + agent_offset.y) * unit_to_pixels }, unit_to_pixels / agent_texture.width * agent_scale, 1.0f, agent.face_forward);
+        gr.render_texture(&agent_texture,
+                          Vector2{(transform.position.x + agent_offset.x) * unit_to_pixels,
+                                  (transform.position.y + agent_offset.y) * unit_to_pixels},
+                          unit_to_pixels / agent_texture.width * agent_scale, 1.0f, agent.face_forward);
     }
 }

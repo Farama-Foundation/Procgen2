@@ -22,8 +22,8 @@ void System_Sprite_Render::update(float dt) {
             animation.t += dt;
 
             int frames_advance = animation.t * animation.rate;
-            animation.t -= frames_advance / animation.rate; 
-                
+            animation.t -= frames_advance / animation.rate;
+
             animation.frame_index = (animation.frame_index + frames_advance) % animation.frames.size();
 
             sprite.texture = animation.frames[animation.frame_index];
@@ -32,11 +32,12 @@ void System_Sprite_Render::update(float dt) {
         render_entities[index] = std::make_pair(sprite.z, e);
         index++;
     }
-    
+
     // Sort sprites
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -59,7 +60,10 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture,
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -91,13 +95,12 @@ void System_Point::update() {
         if (check_collision(agent_rect, rect)) {
             if (point.is_orb)
                 mob_ai->eat();
-                
+
             num_points_collected++;
             point_delta++;
 
             to_destroy.push_back(e);
-        }
-        else
+        } else
             num_points_available++;
     }
 
@@ -155,24 +158,25 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
                     sprite.texture = &anim_textures[5 - anim_index];
 
                 speed = speed_high;
-            }
-            else { // Running away
+            } else { // Running away
                 sprite.texture = &anim_textures[3];
 
                 speed = speed_low;
             }
 
-            bool at_junction = std::max(abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)),
-                abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f))) < speed * dt;
+            bool at_junction =
+                std::max(abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)),
+                         abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f))) < speed * dt;
 
             // If not moving or at a junction
             if ((dynamics.velocity.x == 0.0f && dynamics.velocity.y == 0.0f) || at_junction) {
                 int dir_index = 0;
                 int num_possibilities = 0;
 
-                // Scan possible moves 
+                // Scan possible moves
                 for (int dx = -1; dx <= 1; dx += 2) {
-                    Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + dx, tilemap->get_height() - 1 - static_cast<int>(transform.position.y)); 
+                    Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + dx,
+                                              tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
                     dir_possibilities[dir_index] = (id == empty && dx != -sign(dynamics.velocity.x));
 
@@ -183,7 +187,9 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
                 }
 
                 for (int dy = -1; dy <= 1; dy += 2) {
-                    Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + dy)); 
+                    Tile_ID id =
+                        tilemap->get(static_cast<int>(transform.position.x),
+                                     tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + dy));
 
                     dir_possibilities[dir_index] = (id == empty && dy != -sign(dynamics.velocity.y));
 
@@ -203,7 +209,9 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
                     // Choose direction of agent if possible
                     for (int i = 0; i < dir_possibilities.size(); i++) {
                         if (dir_possibilities[i]) {
-                            float manhattan_dist = abs(transform.position.x + directions[i].x - agent_transform.position.x) + abs(transform.position.y + directions[i].y - agent_transform.position.y);
+                            float manhattan_dist =
+                                abs(transform.position.x + directions[i].x - agent_transform.position.x) +
+                                abs(transform.position.y + directions[i].y - agent_transform.position.y);
 
                             // Run away when eat timer is active
                             if (eat_timer > 0.0f)
@@ -215,8 +223,7 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
                             }
                         }
                     }
-                }
-                else {
+                } else {
                     if (num_possibilities > 0) {
                         // Roulette wheel selection of a possibility
                         std::uniform_int_distribution<int> cusp_dist(0, num_possibilities - 1);
@@ -270,14 +277,14 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
 
                     int free_cell_index = tilemap->free_cells[free_cell_dist(rng)];
 
-                    transform.position.x = free_cell_index / tilemap->get_height() + 0.5f;
+                    const int column = free_cell_index / tilemap->get_height();
+                    transform.position.x = column + 0.5f;
                     transform.position.y = free_cell_index % tilemap->get_height() + 0.5f;
 
                     sprite.texture = texture;
                 }
             }
-        }
-        else
+        } else
             mob_ai.hatch_timer += dt;
     }
 
@@ -294,13 +301,9 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
     return player_hit;
 }
 
-void System_Mob_AI::eat() {
-    eat_timer = 75.0f;
-}
+void System_Mob_AI::eat() { eat_timer = 75.0f; }
 
-void System_Agent::init() {
-    agent_texture.load("assets/misc_assets/enemyFloating_1b.png");
-}
+void System_Agent::init() { agent_texture.load("assets/misc_assets/enemyFloating_1b.png"); }
 
 bool System_Agent::update(float dt, int action) {
     bool alive = true;
@@ -333,7 +336,7 @@ bool System_Agent::update(float dt, int action) {
         if (movement_x != 0.0f && movement_y != 0.0f)
             movement_y = 0.0f;
 
-        Vector2 desired_velocity = Vector2{ movement_x, movement_y };
+        Vector2 desired_velocity = Vector2{movement_x, movement_y};
 
         // If non-zero desired velocity, set next to it
         if (desired_velocity.x != 0.0f || desired_velocity.y != 0.0f) {
@@ -344,17 +347,18 @@ bool System_Agent::update(float dt, int action) {
         // If can change velocity to the next velocity (within some error), do so
         if (agent.next_velocity.x > 0.0f) {
             if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1, tilemap->get_height() - 1 - static_cast<int>(transform.position.y)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1,
+                                          tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
                 if (id == empty) {
                     transform.position.y = static_cast<int>(transform.position.y) + 0.5f;
                     dynamics.velocity = agent.next_velocity;
                 }
             }
-        }
-        else if (agent.next_velocity.x < 0.0f) {
+        } else if (agent.next_velocity.x < 0.0f) {
             if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1, tilemap->get_height() - 1 - static_cast<int>(transform.position.y)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1,
+                                          tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
                 if (id == empty) {
                     transform.position.y = static_cast<int>(transform.position.y) + 0.5f;
@@ -365,17 +369,18 @@ bool System_Agent::update(float dt, int action) {
 
         if (agent.next_velocity.y > 0.0f) {
             if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
+                                          tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1));
 
                 if (id == empty) {
                     transform.position.x = static_cast<int>(transform.position.x) + 0.5f;
                     dynamics.velocity = agent.next_velocity;
                 }
             }
-        }
-        else if (agent.next_velocity.y < 0.0f) {
+        } else if (agent.next_velocity.y < 0.0f) {
             if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
+                                          tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1));
 
                 if (id == empty) {
                     transform.position.x = static_cast<int>(transform.position.x) + 0.5f;
@@ -387,17 +392,18 @@ bool System_Agent::update(float dt, int action) {
         // Collisions
         if (dynamics.velocity.x < 0.0f) {
             if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1, tilemap->get_height() - 1 - static_cast<int>(transform.position.y)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1,
+                                          tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
                 if (id != empty) {
                     transform.position.x = static_cast<int>(transform.position.x) + 0.5f;
                     dynamics.velocity.x = 0.0f;
                 }
             }
-        }
-        else if (dynamics.velocity.x > 0.0f) {
+        } else if (dynamics.velocity.x > 0.0f) {
             if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1, tilemap->get_height() - 1 - static_cast<int>(transform.position.y)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1,
+                                          tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
                 if (id != empty) {
                     transform.position.x = static_cast<int>(transform.position.x) + 0.5f;
@@ -408,17 +414,18 @@ bool System_Agent::update(float dt, int action) {
 
         if (dynamics.velocity.y < 0.0f) {
             if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
+                                          tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1));
 
                 if (id != empty) {
                     transform.position.y = static_cast<int>(transform.position.y) + 0.5f;
                     dynamics.velocity.y = 0.0f;
                 }
             }
-        }
-        else if (dynamics.velocity.y > 0.0f) {
+        } else if (dynamics.velocity.y > 0.0f) {
             if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
-                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x), tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1)); 
+                Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
+                                          tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1));
 
                 if (id != empty) {
                     transform.position.y = static_cast<int>(transform.position.y) + 0.5f;
@@ -432,7 +439,7 @@ bool System_Agent::update(float dt, int action) {
         transform.position.y += dynamics.velocity.y * speed * dt;
 
         if (input_timer >= input_reset_time)
-            agent.next_velocity = { 0.0f, 0.0f };
+            agent.next_velocity = {0.0f, 0.0f};
         else
             input_timer += dt;
 
@@ -453,8 +460,11 @@ void System_Agent::render() {
 
         // Additional offsets needed since texture sizes different between animation frames
         float agent_scale = 1.0f;
-        Vector2 agent_offset{ -0.5f, -0.5f };
+        Vector2 agent_offset{-0.5f, -0.5f};
 
-        gr.render_texture(&agent_texture, Vector2{ (transform.position.x + agent_offset.x) * unit_to_pixels, (transform.position.y + agent_offset.y) * unit_to_pixels }, unit_to_pixels / agent_texture.width * agent_scale, 1.0f, false);
+        gr.render_texture(&agent_texture,
+                          Vector2{(transform.position.x + agent_offset.x) * unit_to_pixels,
+                                  (transform.position.y + agent_offset.y) * unit_to_pixels},
+                          unit_to_pixels / agent_texture.width * agent_scale, 1.0f, false);
     }
 }

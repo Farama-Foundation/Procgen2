@@ -29,13 +29,9 @@ public:
     void set_free_cell(int x, int y);
 
     // Row major
-    int get_index(int x, int y) const {
-        return y + array_height * x;
-    }
+    int get_index(int x, int y) const { return y + array_height * x; }
 
-    std::pair<int, int> get_position(int index) {
-        return std::make_pair(index / array_height, index % array_height);
-    }
+    std::pair<int, int> get_position(int index) { return std::make_pair(index / array_height, index % array_height); }
 
     int get(int x, int y) const {
         if (x < 0 || y < 0 || x >= array_width || y >= array_height)

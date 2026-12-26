@@ -57,13 +57,13 @@ class Hovercraft : public Game {
         trails.clear();
     }
 
-    bool occupied(const Body& candidate, float margin = 0) const {
+    bool occupied(const Body &candidate, float margin = 0) const {
         if (candidate.overlaps(player, margin))
             return true;
-        for (const auto& item : obstacles)
+        for (const auto &item : obstacles)
             if (candidate.overlaps(item.body, margin))
                 return true;
-        for (const auto& trail : trails)
+        for (const auto &trail : trails)
             if (candidate.overlaps(trail.body, margin))
                 return true;
         return false;
@@ -115,7 +115,7 @@ class Hovercraft : public Game {
         player.vy += gravity;
 
         Transition result{0.005f, player.y < player.ry + 0.1f || player.y > size - player.ry - 0.1f};
-        update_and_discard(obstacles, [&](Obstacle& item) {
+        update_and_discard(obstacles, [&](Obstacle &item) {
             item.body.advance();
             if (item.body.overlaps(player)) {
                 if (item.kind == Kind::Heart) {
@@ -128,7 +128,7 @@ class Hovercraft : public Game {
             }
             return item.body.outside(size);
         });
-        update_and_discard(trails, [](Trail& trail) {
+        update_and_discard(trails, [](Trail &trail) {
             trail.body.advance();
             trail.body.rx *= 1.05f;
             trail.body.ry *= 1.05f;
@@ -139,14 +139,16 @@ class Hovercraft : public Game {
         return result;
     }
 
-    void draw(const Canvas& canvas) const override {
+    void draw(const Canvas &canvas) const override {
         const float tile = size * 3;
         // Vary the starting scenery even when two seeds pick the same ship and sky.
         const float left = -std::fmod(background_offset * tile + tick * speed, tile);
-        for (float x = left; x < size; x += tile)
+        for (int i = 0; left + i * tile < size; ++i) {
+            const float x = left + i * tile;
             canvas.draw(skies[background], {x + tile / 2, size / 2, tile / 2, tile / 2});
-        for (const auto& item : obstacles) {
-            const Body& body = item.body;
+        }
+        for (const auto &item : obstacles) {
+            const Body &body = item.body;
             if (item.kind == Kind::Wall) {
                 for (int i = 0; i < int(2 * body.ry); ++i)
                     canvas.draw(walls[brick], {body.x, body.y - body.ry + i + 0.5f, 0.5f, 0.5f});
@@ -157,7 +159,7 @@ class Hovercraft : public Game {
                 canvas.draw(heart, body);
             }
         }
-        for (const auto& trail : trails)
+        for (const auto &trail : trails)
             canvas.draw(smoke, trail.body, 0, false, 0.5f * std::pow(0.8f, float(trail.age)));
         canvas.draw(ships[ship], player);
     }

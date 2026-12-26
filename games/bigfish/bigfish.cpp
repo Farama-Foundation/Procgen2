@@ -26,29 +26,29 @@ cenv_key_value observation;
 
 static bool g_initialized = false;
 
-const int obs_width  = 64;
+const int obs_width = 64;
 const int obs_height = 64;
 const int num_actions = 15;
 
-int window_width  = 512;
+int window_width = 512;
 int window_height = 512;
 
 const float WORLD_W = 20.0f;
 const float WORLD_H = 20.0f;
 
 // BasicAbstractGame defaults (BigFish does not override these)
-const float MIXRATE  = 0.5f;
+const float MIXRATE = 0.5f;
 const float MAXSPEED = 0.5f;
-const float DECAY    = 0.9f;
+const float DECAY = 0.9f;
 
 const float FISH_MIN_R = 0.25f;
 const float FISH_MAX_R = 2.0f;
-const int   FISH_QUOTA = 30;
-const float START_R    = 0.5f;   // hard mode
+const int FISH_QUOTA = 30;
+const float START_R = 0.5f; // hard mode
 
 const float COMPLETION_BONUS = 10.0f;
-const float POSITIVE_REWARD  =  1.0f;
-const int   TIMEOUT = 6000;
+const float POSITIVE_REWARD = 1.0f;
+const int TIMEOUT = 6000;
 
 struct Fish {
     float x, y, vx, vy, r;
@@ -68,11 +68,11 @@ static RenderTargets targets;
 float player_x, player_y;
 float player_vx, player_vy;
 float player_r;
-bool  player_flip = false;
-int   fish_eaten = 0;
+bool player_flip = false;
+int fish_eaten = 0;
 float r_inc = 0.f;
-int   cur_time = 0;
-int   bg_index = 0;
+int cur_time = 0;
+int bg_index = 0;
 
 std::vector<Fish> fishes;
 
@@ -80,31 +80,30 @@ void render_game(bool is_obs);
 void reset_game();
 void cenv_close();
 
-static float rand01() {
-    return std::uniform_real_distribution<float>(0.f, 1.f)(rng);
-}
-static int randn(int n) {
-    return std::uniform_int_distribution<int>(0, n - 1)(rng);
-}
+static float rand01() { return std::uniform_real_distribution<float>(0.f, 1.f)(rng); }
+static int randn(int n) { return std::uniform_int_distribution<int>(0, n - 1)(rng); }
 
 int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
-    if (g_initialized) cenv_close();
+    if (g_initialized)
+        cenv_close();
     window_width = 512;
     window_height = 512;
 
     unsigned int seed = (unsigned int)time(nullptr);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed")   seed = (unsigned int)options[i].value.i;
-        if (name == "width")  window_width  = options[i].value.i;
-        if (name == "height") window_height = options[i].value.i;
+        if (name == "seed")
+            seed = (unsigned int)options[i].value.i;
+        if (name == "width")
+            window_width = options[i].value.i;
+        if (name == "height")
+            window_height = options[i].value.i;
     }
 
-    if (!targets.open("BigFish", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+    if (!targets.open("BigFish", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -130,15 +129,20 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
-    reset_data.observations_size = 1; reset_data.observations = &observation;
-    reset_data.infos_size = 0;        reset_data.infos = nullptr;
+    reset_data.observations_size = 1;
+    reset_data.observations = &observation;
+    reset_data.infos_size = 0;
+    reset_data.infos = nullptr;
 
-    step_data.observations_size = 1;  step_data.observations = &observation;
+    step_data.observations_size = 1;
+    step_data.observations = &observation;
     step_data.reward.f = 0.f;
-    step_data.terminated = false; step_data.truncated = false;
-    step_data.infos_size = 0;     step_data.infos = nullptr;
+    step_data.terminated = false;
+    step_data.truncated = false;
+    step_data.infos_size = 0;
+    step_data.infos = nullptr;
 
     rng.seed(seed);
 
@@ -149,12 +153,9 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     tex_fish[2].load("assets/misc_assets/fishTile_080.png");
 
     std::vector<std::string> bg_names = {
-        "assets/water_backgrounds/underwater1.png",
-        "assets/water_backgrounds/underwater2.png",
-        "assets/water_backgrounds/underwater3.png",
-        "assets/water_backgrounds/water1.png",
-        "assets/water_backgrounds/water2.png",
-        "assets/water_backgrounds/water3.png",
+        "assets/water_backgrounds/underwater1.png", "assets/water_backgrounds/underwater2.png",
+        "assets/water_backgrounds/underwater3.png", "assets/water_backgrounds/water1.png",
+        "assets/water_backgrounds/water2.png",      "assets/water_backgrounds/water3.png",
         "assets/water_backgrounds/water4.png",
     };
     bg_textures.resize(bg_names.size());
@@ -185,8 +186,7 @@ static bool aabb(float x1, float y1, float r1, float x2, float y2, float r2) {
 }
 
 static bool out_of_bounds(float x, float y, float r) {
-    return (x + r < 0.f) || (y + r < 0.f)
-        || (x - r > WORLD_W) || (y - r > WORLD_H);
+    return (x + r < 0.f) || (y + r < 0.f) || (x - r > WORLD_W) || (y - r > WORLD_H);
 }
 
 int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
@@ -203,7 +203,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     if (action >= 9)
         move_action = 4;
 
-    float avx = (float)(move_action / 3 - 1);
+    const int move_column = move_action / 3;
+    const float avx = move_column - 1.0f;
     float avy = (float)(move_action % 3 - 1);
 
     player_vx = (1.f - MIXRATE) * player_vx + MIXRATE * MAXSPEED * avx;
@@ -214,8 +215,10 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     player_x += player_vx;
     player_y += player_vy;
 
-    if (avx > 0.f) player_flip = false;
-    if (avx < 0.f) player_flip = true;
+    if (avx > 0.f)
+        player_flip = false;
+    if (avx < 0.f)
+        player_flip = true;
 
     float reward = 0.f;
     bool terminated = false;
@@ -224,15 +227,17 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     if (out_of_bounds(player_x, player_y, player_r))
         terminated = true;
 
-    for (auto& f : fishes) {
-        if (f.will_erase) continue;
+    for (auto &f : fishes) {
+        if (f.will_erase)
+            continue;
         f.x += f.vx;
         f.y += f.vy;
         if (out_of_bounds(f.x, f.y, f.r)) {
             f.will_erase = true;
             continue;
         }
-        if (terminated) continue;
+        if (terminated)
+            continue;
         if (!aabb(player_x, player_y, player_r, f.x, f.y, f.r))
             continue;
         if (f.r > player_r) {
@@ -245,8 +250,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         }
     }
 
-    fishes.erase(std::remove_if(fishes.begin(), fishes.end(),
-        [](const Fish& f){ return f.will_erase; }), fishes.end());
+    fishes.erase(std::remove_if(fishes.begin(), fishes.end(), [](const Fish &f) { return f.will_erase; }),
+                 fishes.end());
 
     // Spawn after collisions (original game_step order)
     if (randn(10) == 1) {
@@ -271,9 +276,9 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     if (!terminated && cur_time >= TIMEOUT)
         truncated = true;
 
-    step_data.reward.f   = reward;
+    step_data.reward.f = reward;
     step_data.terminated = terminated;
-    step_data.truncated  = truncated;
+    step_data.truncated = truncated;
 
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
@@ -283,55 +288,55 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed") rng.seed((unsigned int)options[i].value.i);
+        if (name == "seed")
+            rng.seed((unsigned int)options[i].value.i);
     }
     reset_game();
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
 }
 
-static void blit(Asset_Texture* tex, float x, float y, float r,
-                 float cam_x, float cam_y, float pix, int w, int h, bool flip) {
-    if (!tex || tex->width == 0) return;
+static void blit(Asset_Texture* tex, float x, float y, float r, float cam_x, float cam_y, float pix, int w, int h,
+                 bool flip) {
+    if (!tex || tex->width == 0)
+        return;
     SDL_FRect dst;
     dst.w = 2.f * r * pix;
     dst.h = 2.f * r * pix;
     dst.x = (x - cam_x) * pix + 0.5f * (float)w - r * pix;
     dst.y = (cam_y - y) * pix + 0.5f * (float)h - r * pix;
     SDL_Texture* t = gr.rendering_obs ? tex->obs_texture : tex->window_texture;
-    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, 0.0,
-                             nullptr, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, 0.0, nullptr,
+                             flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
 void render_game(bool is_obs) {
     gr.rendering_obs = is_obs;
-    int width  = is_obs ? obs_width  : window_width;
+    int width = is_obs ? obs_width : window_width;
     int height = is_obs ? obs_height : window_height;
 
     SDL_SetRenderDrawColor(gr.get_renderer(), 0, 0, 0, 255);
     SDL_RenderClear(gr.get_renderer());
 
     float view = WORLD_W;
-    float pix  = (float)height / view;
+    float pix = (float)height / view;
     float cam_x = WORLD_W * 0.5f;
     float cam_y = WORLD_H * 0.5f;
 
     if (!bg_textures.empty()) {
         Asset_Texture* bg = &bg_textures[bg_index];
         if (bg->width > 0) {
-            SDL_FRect dst{ 0, 0, (float)width, (float)height };
+            SDL_FRect dst{0, 0, (float)width, (float)height};
             SDL_Texture* t = is_obs ? bg->obs_texture : bg->window_texture;
             SDL_RenderTexture(gr.get_renderer(), t, nullptr, &dst);
         }
     }
 
-    for (const auto& f : fishes) {
-        blit(&tex_fish[f.theme % (int)tex_fish.size()],
-             f.x, f.y, f.r, cam_x, cam_y, pix, width, height, f.flip);
+    for (const auto &f : fishes) {
+        blit(&tex_fish[f.theme % (int)tex_fish.size()], f.x, f.y, f.r, cam_x, cam_y, pix, width, height, f.flip);
     }
 
-    blit(&tex_player, player_x, player_y, player_r,
-         cam_x, cam_y, pix, width, height, player_flip);
+    blit(&tex_player, player_x, player_y, player_r, cam_x, cam_y, pix, width, height, player_flip);
 
     SDL_RenderPresent(gr.get_renderer());
 }
@@ -342,7 +347,8 @@ int32_t cenv_render() {
 }
 
 void cenv_close() {
-    if (!g_initialized) return;
+    if (!g_initialized)
+        return;
 
     fishes.clear();
     tex_player = Asset_Texture();
@@ -357,7 +363,8 @@ void cenv_close() {
     free(make_data.observation_spaces);
     free(make_data.action_spaces[0].value_buffer.i);
     free(make_data.action_spaces);
-    free(observation.value_buffer.b); observation.value_buffer.b = nullptr;
+    free(observation.value_buffer.b);
+    observation.value_buffer.b = nullptr;
 
     g_initialized = false;
 }

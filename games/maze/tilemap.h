@@ -10,25 +10,11 @@
 #include <random>
 #include <functional>
 
-enum Distribution_Mode {
-    easy_mode,
-    hard_mode,
-    memory_mode
-};
+enum Distribution_Mode { easy_mode, hard_mode, memory_mode };
 
-enum Tile_ID {
-    out_of_bounds = -1,
-    empty = 0,
-    wall,
-    spike,
-    num_ids
-};
+enum Tile_ID { out_of_bounds = -1, empty = 0, wall, spike, num_ids };
 
-enum Collision_Type {
-    none = 0,
-    full,
-    down_only
-};
+enum Collision_Type { none = 0, full, down_only };
 
 // Tile map system
 class System_Tilemap : public System {
@@ -40,7 +26,6 @@ public:
     struct Config {
         Distribution_Mode mode = hard_mode;
     };
-
 
 private:
     int map_width, map_height;
@@ -89,25 +74,17 @@ public:
     void render();
 
     // General collision detection, returns new rectangle position and a collision flag
-    std::pair<Vector2, bool> get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func, bool fallthrough = false, float step_y = 0.0f);
+    std::pair<Vector2, bool> get_collision(Rectangle rectangle,
+                                           const std::function<Collision_Type(Tile_ID)> &collision_id_func,
+                                           bool fallthrough = false, float step_y = 0.0f);
 
-    int get_width() const {
-        return map_width;
-    }
+    int get_width() const { return map_width; }
 
-    int get_height() const {
-        return map_height;
-    }
+    int get_height() const { return map_height; }
 
-    int get_visible_width() const {
-        return visible_width;
-    }
+    int get_visible_width() const { return visible_width; }
 
-    int get_visible_height() const {
-        return visible_height;
-    }
+    int get_visible_height() const { return visible_height; }
 
-    bool center_agent() const {
-        return agent_centered;
-    }
+    bool center_agent() const { return agent_centered; }
 };

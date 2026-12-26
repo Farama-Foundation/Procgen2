@@ -27,7 +27,7 @@ void Room_Generator::update() {
 
     for (int i = 0; i < grid_size; i++) {
         if (count_neighbors(i, 1) >= 5) // More than 5 walls
-            next_cells[i] = 1; // Add wall
+            next_cells[i] = 1;          // Add wall
         else
             next_cells[i] = 0; // Add space
     }
@@ -83,8 +83,8 @@ void Room_Generator::find_path(int src, int dst, std::vector<int> &path) {
     if (grid[src] != 0) // Not space
         return;
 
-    std::vector<int> expanded{ src };
-    std::vector<int> parents{ -1 };
+    std::vector<int> expanded{src};
+    std::vector<int> parents{-1};
 
     int search_index = 0;
 

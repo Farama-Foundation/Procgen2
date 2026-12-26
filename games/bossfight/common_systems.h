@@ -11,11 +11,7 @@
 // -------------------- Sprites ---------------------
 //
 // Selector for sprites to render
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 // Sprite rendering system
 class System_Sprite_Render : public System {
@@ -26,9 +22,7 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void clear_render() {
-        render_entities.clear();
-    }
+    void clear_render() { render_entities.clear(); }
 };
 
 // -------------------- Hazards --------------------
@@ -36,15 +30,10 @@ public:
 // Empty mostly, since just need it to collect hazards for agent system
 class System_Hazard : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
-enum Distribution_Mode {
-    easy_mode,
-    hard_mode
-};
+enum Distribution_Mode { easy_mode, hard_mode };
 
 class System_Mob_AI : public System {
 public:

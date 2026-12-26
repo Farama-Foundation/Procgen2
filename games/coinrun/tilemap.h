@@ -10,25 +10,15 @@
 #include <random>
 #include <functional>
 
-enum Tile_ID {
-    empty = 0,
-    wall_top,
-    wall_mid,
-    lava_top,
-    lava_mid,
-    crate,
-    num_ids
-};
+enum Tile_ID { empty = 0, wall_top, wall_mid, lava_top, lava_mid, crate, num_ids };
 
-enum Collision_Type {
-    none = 0,
-    full,
-    down_only
-};
+enum Collision_Type { none = 0, full, down_only };
 
-static const std::vector<std::string> wall_themes = { "Dirt", "Grass", "Planet", "Sand", "Snow", "Stone" };
-static const std::vector<std::string> walking_enemies = { "slimeBlock", "slimePurple", "slimeBlue", "slimeGreen", "mouse", "snail", "ladybug", "wormGreen", "wormPink" };
-static const std::vector<std::string> crate_types = { "boxCrate", "boxCrate_double", "boxCrate_single", "boxCrate_warning" };
+static const std::vector<std::string> wall_themes = {"Dirt", "Grass", "Planet", "Sand", "Snow", "Stone"};
+static const std::vector<std::string> walking_enemies = {
+    "slimeBlock", "slimePurple", "slimeBlue", "slimeGreen", "mouse", "snail", "ladybug", "wormGreen", "wormPink"};
+static const std::vector<std::string> crate_types = {"boxCrate", "boxCrate_double", "boxCrate_single",
+                                                     "boxCrate_warning"};
 
 // Tile map system
 class System_Tilemap : public System {
@@ -86,13 +76,11 @@ public:
     void render(int theme);
 
     // General collision detection, returns new rectangle position and a collision flag
-    std::pair<Vector2, bool> get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func, bool fallthrough = false, float step_y = 0.0f);
+    std::pair<Vector2, bool> get_collision(Rectangle rectangle,
+                                           const std::function<Collision_Type(Tile_ID)> &collision_id_func,
+                                           bool fallthrough = false, float step_y = 0.0f);
 
-    int get_width() const {
-        return map_width;
-    }
+    int get_width() const { return map_width; }
 
-    int get_height() const {
-        return map_height;
-    }
+    int get_height() const { return map_height; }
 };

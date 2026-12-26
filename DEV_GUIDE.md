@@ -23,6 +23,29 @@ cmake ..
 
 CMake will then generate the build files for your operating system. Use these to build the game.
 
+## Checking C++ changes
+
+CI checks formatting and runs the Clang static analyzer, bugprone checks and
+performance checks on pull requests and pushes to `main`. These tools work
+alongside the platform compiler selected by CMake. Install SDL3 and SDL3_image
+as for a source build, then run the checks from the repository root.
+
+```bash
+python -m pip install clang-format==22.1.8 clang-tidy==22.1.8
+git ls-files -z -- '*.cpp' '*.cc' '*.cxx' '*.h' '*.hpp' '*.hh' '*.hxx' |
+  xargs -0 clang-format --dry-run --Werror
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+git ls-files -z -- '*.cpp' '*.cc' '*.cxx' |
+  xargs -0 -n 1 -P 2 clang-tidy --quiet -p build
+```
+
+Use a Makefiles or Ninja generator so CMake writes `compile_commands.json`.
+On macOS, add `-DCMAKE_OSX_SYSROOT="$(xcrun --show-sdk-path)"` to the CMake
+command if clang-tidy cannot find the SDK headers. For a single file, run
+`clang-format -i games/coinrun/coinrun.cpp` to apply the style and
+`clang-tidy -p build games/coinrun/coinrun.cpp` to check it. Headers are
+analyzed through the sources that include them.
+
 ## Testing all games
 
 From the repository root, install SDL3 and SDL3_image as described above, then build

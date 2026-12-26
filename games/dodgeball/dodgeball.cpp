@@ -30,49 +30,41 @@ cenv_key_value observation;
 
 static bool g_initialized = false;
 
-const int obs_width  = 64;
+const int obs_width = 64;
 const int obs_height = 64;
 const int num_actions = 15;
 
-int window_width  = 512;
+int window_width = 512;
 int window_height = 512;
 
 // Hard mode (original dodgeball.cpp)
 float WORLD_W = 20.0f;
 float WORLD_H = 20.0f;
-const float MIXRATE  = 0.5f;
+const float MIXRATE = 0.5f;
 float MAXSPEED = 0.5f;
-const float DECAY    = 0.9f;
+const float DECAY = 0.9f;
 
-const float ENEMY_VEL    = 0.05f;
-const float BALL_V_ROT   = (float)M_PI * 0.23f;
+const float ENEMY_VEL = 0.05f;
+const float BALL_V_ROT = (float)M_PI * 0.23f;
 const float ENEMY_REWARD = 2.0f;
 const float COMPLETION_BONUS = 10.0f;
 
 const int NUM_ENEMY_THEMES = 7;
 const int ENEMY_FIRE_DELAY = 50;
-const int PLAYER_FIRE_CD   = 7;
-const int BALL_EXPIRE      = 50;
-const int TIMEOUT          = 1000;
-int NUM_ITERATIONS   = 4;
+const int PLAYER_FIRE_CD = 7;
+const int BALL_EXPIRE = 50;
+const int TIMEOUT = 1000;
+int NUM_ITERATIONS = 4;
 int MAX_EXTRA_ENEMIES = 3;
 
 float THICKNESS = 0.3f * 1.5f;
-float ENEMY_R   = 0.5f * 1.5f;
-float BALL_R    = 0.25f * 1.5f;
+float ENEMY_R = 0.5f * 1.5f;
+float BALL_R = 0.25f * 1.5f;
 float BALL_VSCALE = 0.25f * 1.5f;
-float PLAYER_R  = 0.75f;
-float EXIT_R    = 0.75f;
+float PLAYER_R = 0.75f;
+float EXIT_R = 0.75f;
 
-enum ObjType {
-    OBJ_DEAD = 0,
-    OBJ_LAVA,
-    OBJ_PLAYER_BALL,
-    OBJ_ENEMY,
-    OBJ_DOOR,
-    OBJ_ENEMY_BALL,
-    OBJ_DUST
-};
+enum ObjType { OBJ_DEAD = 0, OBJ_LAVA, OBJ_PLAYER_BALL, OBJ_ENEMY, OBJ_DOOR, OBJ_ENEMY_BALL, OBJ_DUST };
 
 struct Ent {
     ObjType type = OBJ_DEAD;
@@ -123,37 +115,35 @@ void render_game(bool is_obs);
 void reset_game();
 void cenv_close();
 
-static float rand01() {
-    return std::uniform_real_distribution<float>(0.f, 1.f)(rng);
-}
+static float rand01() { return std::uniform_real_distribution<float>(0.f, 1.f)(rng); }
 static int randn(int n) {
-    if (n <= 1) return 0;
+    if (n <= 1)
+        return 0;
     return std::uniform_int_distribution<int>(0, n - 1)(rng);
 }
 static float rand_pos(float r, float lo, float hi) {
-    if (hi - lo <= 2.f * r) return 0.5f * (lo + hi);
+    if (hi - lo <= 2.f * r)
+        return 0.5f * (lo + hi);
     return (hi - lo - 2.f * r) * rand01() + r + lo;
 }
 
-static bool aabb(float x1, float y1, float rx1, float ry1,
-                 float x2, float y2, float rx2, float ry2) {
+static bool aabb(float x1, float y1, float rx1, float ry1, float x2, float y2, float rx2, float ry2) {
     return std::fabs(x1 - x2) < (rx1 + rx2) && std::fabs(y1 - y2) < (ry1 + ry2);
 }
 
-static bool hits(const Ent& a, const Ent& b) {
-    return aabb(a.x, a.y, a.rx, a.ry, b.x, b.y, b.rx, b.ry);
-}
+static bool hits(const Ent &a, const Ent &b) { return aabb(a.x, a.y, a.rx, a.ry, b.x, b.y, b.rx, b.ry); }
 
-static bool hits_player(const Ent& e) {
-    return aabb(e.x, e.y, e.rx, e.ry, player_x, player_y, PLAYER_R, PLAYER_R);
-}
+static bool hits_player(const Ent &e) { return aabb(e.x, e.y, e.rx, e.ry, player_x, player_y, PLAYER_R, PLAYER_R); }
 
 static bool lava_at(float x, float y, float rx, float ry, int skip = -1) {
     for (int i = 0; i < (int)entities.size(); i++) {
-        if (i == skip) continue;
-        const Ent& e = entities[i];
-        if (e.will_erase || e.type != OBJ_LAVA) continue;
-        if (aabb(x, y, rx, ry, e.x, e.y, e.rx, e.ry)) return true;
+        if (i == skip)
+            continue;
+        const Ent &e = entities[i];
+        if (e.will_erase || e.type != OBJ_LAVA)
+            continue;
+        if (aabb(x, y, rx, ry, e.x, e.y, e.rx, e.ry))
+            return true;
     }
     return false;
 }
@@ -161,22 +151,29 @@ static bool lava_at(float x, float y, float rx, float ry, int skip = -1) {
 static bool any_overlap(float x, float y, float rx, float ry, bool vs_player) {
     if (vs_player && aabb(x, y, rx, ry, player_x, player_y, PLAYER_R, PLAYER_R))
         return true;
-    for (const auto& e : entities) {
-        if (e.will_erase) continue;
-        if (aabb(x, y, rx, ry, e.x, e.y, e.rx, e.ry)) return true;
+    for (const auto &e : entities) {
+        if (e.will_erase)
+            continue;
+        if (aabb(x, y, rx, ry, e.x, e.y, e.rx, e.ry))
+            return true;
     }
     return false;
 }
 
-static void face(float& rot, float dx, float dy) {
+static void face(float &rot, float dx, float dy) {
     if (dx != 0.f || dy != 0.f)
         rot = -std::atan2(dy, dx);
 }
 
-static void choose_vel(Ent& e) {
+static void choose_vel(Ent &e) {
     float vel = ENEMY_VEL * (float)(randn(2) * 2 - 1);
-    if (randn(2) == 0) { e.vx = vel; e.vy = 0.f; }
-    else               { e.vy = vel; e.vx = 0.f; }
+    if (randn(2) == 0) {
+        e.vx = vel;
+        e.vy = 0.f;
+    } else {
+        e.vy = vel;
+        e.vx = 0.f;
+    }
     e.spawn_time = randn(50) + 25;
     face(e.rotation, e.vx, e.vy);
 }
@@ -185,20 +182,23 @@ int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
-    if (g_initialized) cenv_close();
+    if (g_initialized)
+        cenv_close();
     window_width = 512;
     window_height = 512;
 
     unsigned int seed = (unsigned int)time(nullptr);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed")   seed = (unsigned int)options[i].value.i;
-        if (name == "width")  window_width  = options[i].value.i;
-        if (name == "height") window_height = options[i].value.i;
+        if (name == "seed")
+            seed = (unsigned int)options[i].value.i;
+        if (name == "width")
+            window_width = options[i].value.i;
+        if (name == "height")
+            window_height = options[i].value.i;
     }
 
-    if (!targets.open("Dodgeball", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+    if (!targets.open("Dodgeball", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -224,15 +224,20 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
-    reset_data.observations_size = 1; reset_data.observations = &observation;
-    reset_data.infos_size = 0;        reset_data.infos = nullptr;
+    reset_data.observations_size = 1;
+    reset_data.observations = &observation;
+    reset_data.infos_size = 0;
+    reset_data.infos = nullptr;
 
-    step_data.observations_size = 1;  step_data.observations = &observation;
+    step_data.observations_size = 1;
+    step_data.observations = &observation;
     step_data.reward.f = 0.f;
-    step_data.terminated = false; step_data.truncated = false;
-    step_data.infos_size = 0;     step_data.infos = nullptr;
+    step_data.terminated = false;
+    step_data.truncated = false;
+    step_data.infos_size = 0;
+    step_data.infos = nullptr;
 
     rng.seed(seed);
 
@@ -250,14 +255,10 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         tex_dust[i].load("assets/misc_assets/spaceEffect" + std::to_string(i + 1) + ".png");
 
     std::vector<std::string> bg_names = {
-        "assets/topdown_backgrounds/backgrounddetailed1.png",
-        "assets/topdown_backgrounds/backgrounddetailed2.png",
-        "assets/topdown_backgrounds/backgrounddetailed3.png",
-        "assets/topdown_backgrounds/backgrounddetailed4.png",
-        "assets/topdown_backgrounds/backgrounddetailed5.png",
-        "assets/topdown_backgrounds/backgrounddetailed6.png",
-        "assets/topdown_backgrounds/backgrounddetailed7.png",
-        "assets/topdown_backgrounds/backgrounddetailed8.png",
+        "assets/topdown_backgrounds/backgrounddetailed1.png", "assets/topdown_backgrounds/backgrounddetailed2.png",
+        "assets/topdown_backgrounds/backgrounddetailed3.png", "assets/topdown_backgrounds/backgrounddetailed4.png",
+        "assets/topdown_backgrounds/backgrounddetailed5.png", "assets/topdown_backgrounds/backgrounddetailed6.png",
+        "assets/topdown_backgrounds/backgrounddetailed7.png", "assets/topdown_backgrounds/backgrounddetailed8.png",
     };
     bg_textures.resize(bg_names.size());
     for (int i = 0; i < (int)bg_names.size(); i++)
@@ -270,13 +271,16 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
 static void add_lava(float x, float y, float rx, float ry) {
     Ent e;
     e.type = OBJ_LAVA;
-    e.x = x; e.y = y; e.rx = rx; e.ry = ry;
+    e.x = x;
+    e.y = y;
+    e.rx = rx;
+    e.ry = ry;
     entities.push_back(e);
 }
 
 static void add_room(Room room) {
     float hard_min = 4.f * PLAYER_R + 2.f * THICKNESS + 0.5f;
-    float min_dim  = PLAYER_R * 8.f + 0.5f;
+    float min_dim = PLAYER_R * 8.f + 0.5f;
     if ((room.w >= min_dim || room.h >= min_dim) && room.w >= hard_min && room.h >= hard_min)
         rooms.push_back(room);
 }
@@ -285,8 +289,10 @@ static void split_room(Room room) {
     float min_dim = PLAYER_R * 8.f + 0.5f;
     bool will_split_width = rand01() < 0.5f;
     bool choice2 = rand01() < 0.5f;
-    if (room.w < min_dim) will_split_width = false;
-    if (room.h < min_dim) will_split_width = true;
+    if (room.w < min_dim)
+        will_split_width = false;
+    if (room.h < min_dim)
+        will_split_width = true;
 
     float rx = room.x, ry = room.y, rw = room.w, rh = room.h;
     float gap = 0.25f * (float)(randn(3) + 1);
@@ -296,9 +302,13 @@ static void split_room(Room room) {
     if (!will_split_width) {
         float wy, wh, remy;
         if (choice2) {
-            wy = ry; remy = ry + pct * rh; wh = pct * rh;
+            wy = ry;
+            remy = ry + pct * rh;
+            wh = pct * rh;
         } else {
-            wy = ry + (1.f - pct) * rh; remy = ry; wh = pct * rh;
+            wy = ry + (1.f - pct) * rh;
+            remy = ry;
+            wh = pct * rh;
         }
         add_lava(rx + rw / 2.f, wy + wh / 2.f, thickness, wh / 2.f);
         float nextw = rw / 2.f - thickness;
@@ -308,9 +318,13 @@ static void split_room(Room room) {
     } else {
         float wx, ww, remx;
         if (choice2) {
-            wx = rx; remx = rx + pct * rw; ww = pct * rw;
+            wx = rx;
+            remx = rx + pct * rw;
+            ww = pct * rw;
         } else {
-            wx = rx + (1.f - pct) * rw; remx = rx; ww = pct * rw;
+            wx = rx + (1.f - pct) * rw;
+            remx = rx;
+            ww = pct * rw;
         }
         add_lava(wx + ww / 2.f, ry + rh / 2.f, ww / 2.f, thickness);
         float nexth = rh / 2.f - thickness;
@@ -320,7 +334,7 @@ static void split_room(Room room) {
     }
 }
 
-static void spawn_in_rect(Ent& e, float x, float y, float w, float h, bool vs_player) {
+static void spawn_in_rect(Ent &e, float x, float y, float w, float h, bool vs_player) {
     e.x = rand_pos(e.rx, x, x + w);
     e.y = rand_pos(e.ry, y, y + h);
     int count = 0;
@@ -331,7 +345,7 @@ static void spawn_in_rect(Ent& e, float x, float y, float w, float h, bool vs_pl
     }
 }
 
-static void spawn_in_open(Ent& e, bool vs_player) {
+static void spawn_in_open(Ent &e, bool vs_player) {
     if (!rooms.empty()) {
         for (int attempt = 0; attempt < 8; attempt++) {
             Room r = rooms[randn((int)rooms.size())];
@@ -394,7 +408,8 @@ void reset_game() {
 
     rooms.push_back({0.f, 0.f, WORLD_W, WORLD_H});
     for (int it = 0; it < NUM_ITERATIONS; it++) {
-        if (rooms.empty()) break;
+        if (rooms.empty())
+            break;
         int idx = randn((int)rooms.size());
         Room room = rooms[idx];
         rooms.erase(rooms.begin() + idx);
@@ -406,16 +421,20 @@ void reset_game() {
     door.type = OBJ_DOOR;
     int wall = randn(4);
     if (wall == 0) {
-        door.rx = doorlen / 2.f; door.ry = EXIT_R;
+        door.rx = doorlen / 2.f;
+        door.ry = EXIT_R;
         spawn_in_rect(door, 0, 0, WORLD_W, 2.f * EXIT_R, false);
     } else if (wall == 1) {
-        door.rx = doorlen / 2.f; door.ry = EXIT_R;
+        door.rx = doorlen / 2.f;
+        door.ry = EXIT_R;
         spawn_in_rect(door, 0, WORLD_H - 2.f * EXIT_R, WORLD_W, 2.f * EXIT_R, false);
     } else if (wall == 2) {
-        door.rx = EXIT_R; door.ry = doorlen / 2.f;
+        door.rx = EXIT_R;
+        door.ry = doorlen / 2.f;
         spawn_in_rect(door, 0, 0, 2.f * EXIT_R, WORLD_H, false);
     } else {
-        door.rx = EXIT_R; door.ry = doorlen / 2.f;
+        door.rx = EXIT_R;
+        door.ry = doorlen / 2.f;
         spawn_in_rect(door, WORLD_W - 2.f * EXIT_R, 0, 2.f * EXIT_R, WORLD_H, false);
     }
     entities.push_back(door);
@@ -443,10 +462,11 @@ void reset_game() {
     }
 }
 
-static void fire_ball(const Ent& src, float vx, float vy, ObjType type) {
+static void fire_ball(const Ent &src, float vx, float vy, ObjType type) {
     Ent b;
     b.type = type;
-    b.x = src.x; b.y = src.y;
+    b.x = src.x;
+    b.y = src.y;
     b.vx = vx * BALL_VSCALE;
     b.vy = vy * BALL_VSCALE;
     b.rx = b.ry = BALL_R;
@@ -455,22 +475,23 @@ static void fire_ball(const Ent& src, float vx, float vy, ObjType type) {
     entities.push_back(b);
 }
 
-static void try_move(Ent& e, int idx, bool reflect_lava) {
+static void try_move(Ent &e, int idx, bool reflect_lava) {
     auto blocked = [&](float nx, float ny) {
-        if (nx - e.rx < 0.f || nx + e.rx > WORLD_W ||
-            ny - e.ry < 0.f || ny + e.ry > WORLD_H)
+        if (nx - e.rx < 0.f || nx + e.rx > WORLD_W || ny - e.ry < 0.f || ny + e.ry > WORLD_H)
             return true;
         return reflect_lava && lava_at(nx, ny, e.rx, e.ry, idx);
     };
 
     float nx = e.x + e.vx;
     if (e.vx != 0.f && blocked(nx, e.y)) {
-        if (reflect_lava) e.vx = -e.vx;
+        if (reflect_lava)
+            e.vx = -e.vx;
         nx = e.x;
     }
     float ny = e.y + e.vy;
     if (e.vy != 0.f && blocked(e.x, ny)) {
-        if (reflect_lava) e.vy = -e.vy;
+        if (reflect_lava)
+            e.vy = -e.vy;
         ny = e.y;
     }
     e.x = nx;
@@ -498,7 +519,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     if (move_action != 4)
         last_move_action = move_action;
 
-    float avx = (float)(move_action / 3 - 1);
+    const int move_column = move_action / 3;
+    const float avx = move_column - 1.0f;
     float avy = (float)(move_action % 3 - 1);
 
     player_vx = (1.f - MIXRATE) * player_vx + MIXRATE * MAXSPEED * avx;
@@ -506,7 +528,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     player_vx *= DECAY;
     player_vy *= DECAY;
 
-    float lvx = (float)(last_move_action / 3 - 1);
+    const int last_move_column = last_move_action / 3;
+    const float lvx = last_move_column - 1.0f;
     float lvy = (float)(last_move_action % 3 - 1);
     face(player_rot, lvx, lvy);
 
@@ -522,23 +545,30 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     bool truncated = false;
 
     if (special_action == 1 && (cur_time - last_fire_time) >= PLAYER_FIRE_CD) {
-        Ent dummy; dummy.x = player_x; dummy.y = player_y;
+        Ent dummy;
+        dummy.x = player_x;
+        dummy.y = player_y;
         fire_ball(dummy, lvx, lvy, OBJ_PLAYER_BALL);
         last_fire_time = cur_time;
     }
 
-    struct Shot { float x, y, vx, vy; };
+    struct Shot {
+        float x, y, vx, vy;
+    };
     std::vector<Shot> pending_shots;
 
     num_enemies = 0;
     for (int i = 0; i < (int)entities.size(); i++) {
-        Ent& e = entities[i];
-        if (e.will_erase) continue;
+        Ent &e = entities[i];
+        if (e.will_erase)
+            continue;
 
         if (e.type == OBJ_ENEMY) {
             num_enemies++;
-            if (e.spawn_time == 0) choose_vel(e);
-            else e.spawn_time -= 1;
+            if (e.spawn_time == 0)
+                choose_vel(e);
+            else
+                e.spawn_time -= 1;
 
             try_move(e, i, true);
             face(e.rotation, e.vx, e.vy);
@@ -552,19 +582,20 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
                 if (std::fabs(dx) < 1.f) {
                     pending_shots.push_back({e.x, e.y, 0.f, bvy});
                     e.fire_time = cur_time + randn(4);
-                    e.vx = 0; e.vy = bvy * ENEMY_VEL;
+                    e.vx = 0;
+                    e.vy = bvy * ENEMY_VEL;
                 } else if (std::fabs(dy) < 1.f) {
                     pending_shots.push_back({e.x, e.y, bvx, 0.f});
                     e.fire_time = cur_time + randn(4);
-                    e.vx = bvx * ENEMY_VEL; e.vy = 0;
+                    e.vx = bvx * ENEMY_VEL;
+                    e.vy = 0;
                 }
             }
         } else if (e.type == OBJ_PLAYER_BALL || e.type == OBJ_ENEMY_BALL) {
             e.x += e.vx;
             e.y += e.vy;
             e.rotation += e.vrot;
-            if (e.x < e.rx || e.x > WORLD_W - e.rx ||
-                e.y < e.ry || e.y > WORLD_H - e.ry ||
+            if (e.x < e.rx || e.x > WORLD_W - e.rx || e.y < e.ry || e.y > WORLD_H - e.ry ||
                 lava_at(e.x, e.y, e.rx, e.ry))
                 e.will_erase = true;
         } else if (e.type == OBJ_DUST) {
@@ -579,15 +610,19 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
             e.will_erase = true;
     }
 
-    for (const auto& s : pending_shots) {
-        Ent dummy; dummy.x = s.x; dummy.y = s.y;
+    for (const auto &s : pending_shots) {
+        Ent dummy;
+        dummy.x = s.x;
+        dummy.y = s.y;
         fire_ball(dummy, s.vx, s.vy, OBJ_ENEMY_BALL);
     }
 
     // Agent collisions
-    for (auto& e : entities) {
-        if (e.will_erase || !player_alive) continue;
-        if (!hits_player(e)) continue;
+    for (auto &e : entities) {
+        if (e.will_erase || !player_alive)
+            continue;
+        if (!hits_player(e))
+            continue;
         if (e.type == OBJ_ENEMY || e.type == OBJ_ENEMY_BALL || e.type == OBJ_LAVA) {
             player_alive = false;
             terminated = true;
@@ -599,11 +634,14 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
     // Player-ball vs enemies (src=enemy has collides_with_entities in original)
     std::vector<Ent> pending_dust;
-    for (auto& ball : entities) {
-        if (ball.will_erase || ball.type != OBJ_PLAYER_BALL) continue;
-        for (auto& tgt : entities) {
-            if (tgt.will_erase || &tgt == &ball) continue;
-            if (!hits(ball, tgt)) continue;
+    for (auto &ball : entities) {
+        if (ball.will_erase || ball.type != OBJ_PLAYER_BALL)
+            continue;
+        for (auto &tgt : entities) {
+            if (tgt.will_erase || &tgt == &ball)
+                continue;
+            if (!hits(ball, tgt))
+                continue;
             if (tgt.type == OBJ_LAVA) {
                 ball.will_erase = true;
             } else if (tgt.type == OBJ_ENEMY) {
@@ -614,7 +652,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
                     reward += ENEMY_REWARD;
                     Ent dust;
                     dust.type = OBJ_DUST;
-                    dust.x = tgt.x; dust.y = tgt.y;
+                    dust.x = tgt.x;
+                    dust.y = tgt.y;
                     dust.rx = dust.ry = tgt.rx;
                     dust.vrot = (float)M_PI / 0.3f;
                     dust.grow_rate = 1.f / 1.2f;
@@ -629,19 +668,20 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     }
 
     entities.insert(entities.end(), pending_dust.begin(), pending_dust.end());
-    entities.erase(std::remove_if(entities.begin(), entities.end(),
-        [](const Ent& e){ return e.will_erase; }), entities.end());
+    entities.erase(std::remove_if(entities.begin(), entities.end(), [](const Ent &e) { return e.will_erase; }),
+                   entities.end());
 
     num_enemies = 0;
-    for (const auto& e : entities)
-        if (e.type == OBJ_ENEMY) num_enemies++;
+    for (const auto &e : entities)
+        if (e.type == OBJ_ENEMY)
+            num_enemies++;
 
     if (!terminated && cur_time >= TIMEOUT)
         truncated = true;
 
-    step_data.reward.f   = reward;
+    step_data.reward.f = reward;
     step_data.terminated = terminated;
-    step_data.truncated  = truncated;
+    step_data.truncated = truncated;
 
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
@@ -651,17 +691,18 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed") rng.seed((unsigned int)options[i].value.i);
+        if (name == "seed")
+            rng.seed((unsigned int)options[i].value.i);
     }
     reset_game();
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
 }
 
-static void blit(Asset_Texture* tex, float x, float y, float rx, float ry,
-                 float cam_x, float cam_y, float pix, int w, int h,
-                 float rotation, float alpha) {
-    if (!tex || tex->width == 0) return;
+static void blit(Asset_Texture* tex, float x, float y, float rx, float ry, float cam_x, float cam_y, float pix, int w,
+                 int h, float rotation, float alpha) {
+    if (!tex || tex->width == 0)
+        return;
     SDL_FRect dst;
     dst.w = 2.f * rx * pix;
     dst.h = 2.f * ry * pix;
@@ -670,55 +711,64 @@ static void blit(Asset_Texture* tex, float x, float y, float rx, float ry,
     SDL_Texture* t = gr.rendering_obs ? tex->obs_texture : tex->window_texture;
     if (alpha < 1.f)
         SDL_SetTextureAlphaMod(t, (Uint8)(255 * std::max(0.f, alpha)));
-    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst,
-                             rotation * 180.f / (float)M_PI, nullptr, SDL_FLIP_NONE);
+    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, rotation * 180.f / (float)M_PI, nullptr,
+                             SDL_FLIP_NONE);
     if (alpha < 1.f)
         SDL_SetTextureAlphaMod(t, 255);
 }
 
 void render_game(bool is_obs) {
     gr.rendering_obs = is_obs;
-    int width  = is_obs ? obs_width  : window_width;
+    int width = is_obs ? obs_width : window_width;
     int height = is_obs ? obs_height : window_height;
 
     SDL_SetRenderDrawColor(gr.get_renderer(), 0, 0, 0, 255);
     SDL_RenderClear(gr.get_renderer());
 
     float view = (distribution_mode == DIST_MEMORY) ? 16.f : WORLD_H;
-    float pix  = (float)height / view;
+    float pix = (float)height / view;
     float cam_x = (distribution_mode == DIST_MEMORY) ? player_x : WORLD_W * 0.5f;
     float cam_y = (distribution_mode == DIST_MEMORY) ? player_y : WORLD_H * 0.5f;
 
     if (!bg_textures.empty()) {
         Asset_Texture* bg = &bg_textures[bg_index];
         if (bg->width > 0) {
-            SDL_FRect dst{ 0, 0, (float)width, (float)height };
+            SDL_FRect dst{0, 0, (float)width, (float)height};
             SDL_Texture* t = is_obs ? bg->obs_texture : bg->window_texture;
             SDL_RenderTexture(gr.get_renderer(), t, nullptr, &dst);
         }
     }
 
-    for (const auto& e : entities) {
+    for (const auto &e : entities) {
         Asset_Texture* tex = nullptr;
         switch (e.type) {
-            case OBJ_LAVA:        tex = &tex_lava; break;
-            case OBJ_PLAYER_BALL: tex = &tex_pball; break;
-            case OBJ_ENEMY_BALL:  tex = &tex_eball; break;
-            case OBJ_ENEMY:       tex = &tex_enemy[e.theme % (int)tex_enemy.size()]; break;
-            case OBJ_DOOR:
-                tex = (num_enemies == 0) ? &tex_door_open : &tex_door_closed;
-                break;
-            case OBJ_DUST:        tex = &tex_dust[e.theme % (int)tex_dust.size()]; break;
-            default: break;
+        case OBJ_LAVA:
+            tex = &tex_lava;
+            break;
+        case OBJ_PLAYER_BALL:
+            tex = &tex_pball;
+            break;
+        case OBJ_ENEMY_BALL:
+            tex = &tex_eball;
+            break;
+        case OBJ_ENEMY:
+            tex = &tex_enemy[e.theme % (int)tex_enemy.size()];
+            break;
+        case OBJ_DOOR:
+            tex = (num_enemies == 0) ? &tex_door_open : &tex_door_closed;
+            break;
+        case OBJ_DUST:
+            tex = &tex_dust[e.theme % (int)tex_dust.size()];
+            break;
+        default:
+            break;
         }
         if (tex)
-            blit(tex, e.x, e.y, e.rx, e.ry, cam_x, cam_y, pix, width, height,
-                 e.rotation, e.alpha);
+            blit(tex, e.x, e.y, e.rx, e.ry, cam_x, cam_y, pix, width, height, e.rotation, e.alpha);
     }
 
     if (player_alive)
-        blit(&tex_player, player_x, player_y, PLAYER_R, PLAYER_R,
-             cam_x, cam_y, pix, width, height, player_rot, 1.f);
+        blit(&tex_player, player_x, player_y, PLAYER_R, PLAYER_R, cam_x, cam_y, pix, width, height, player_rot, 1.f);
 
     SDL_RenderPresent(gr.get_renderer());
 }
@@ -729,7 +779,8 @@ int32_t cenv_render() {
 }
 
 void cenv_close() {
-    if (!g_initialized) return;
+    if (!g_initialized)
+        return;
 
     entities.clear();
     tex_player = Asset_Texture();
@@ -750,7 +801,8 @@ void cenv_close() {
     free(make_data.observation_spaces);
     free(make_data.action_spaces[0].value_buffer.i);
     free(make_data.action_spaces);
-    free(observation.value_buffer.b); observation.value_buffer.b = nullptr;
+    free(observation.value_buffer.b);
+    observation.value_buffer.b = nullptr;
 
     g_initialized = false;
 }

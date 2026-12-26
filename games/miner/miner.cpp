@@ -26,28 +26,20 @@ cenv_key_value observation;
 
 static bool g_initialized = false;
 
-const int obs_width  = 64;
+const int obs_width = 64;
 const int obs_height = 64;
 const int num_actions = 15;
-int window_width  = 512;
+int window_width = 512;
 int window_height = 512;
 
 // Size is set from distribution_mode (easy 10, hard 20, memory 35)
 int world_w = 20;
 int world_h = 20;
 const float COMPLETION_BONUS = 10.f;
-const float DIAMOND_REWARD   = 1.f;
+const float DIAMOND_REWARD = 1.f;
 const int TIMEOUT = 1000;
 
-enum Cell {
-    CELL_SPACE = 0,
-    CELL_DIRT,
-    CELL_BOULDER,
-    CELL_MOVING_BOULDER,
-    CELL_DIAMOND,
-    CELL_MOVING_DIAMOND,
-    CELL_OOB
-};
+enum Cell { CELL_SPACE = 0, CELL_DIRT, CELL_BOULDER, CELL_MOVING_BOULDER, CELL_DIAMOND, CELL_MOVING_DIAMOND, CELL_OOB };
 
 Asset_Texture tex_player, tex_boulder, tex_diamond, tex_exit, tex_dirt, tex_brick;
 std::vector<Asset_Texture> bg_textures;
@@ -55,82 +47,90 @@ std::vector<Asset_Texture> bg_textures;
 std::mt19937 rng;
 static RenderTargets targets;
 
-int agent_x = 0, agent_y = 0;  // cell coords
-int agent_vx = 0;              // last attempted horizontal dir (for push)
+int agent_x = 0, agent_y = 0; // cell coords
+int agent_vx = 0;             // last attempted horizontal dir (for push)
 bool player_flip = false;
 int diamonds_remaining = 0;
 int exit_x = 0, exit_y = 0;
 int cur_time = 0;
 int bg_index = 0;
-std::vector<int> grid;  // world_w * world_h
+std::vector<int> grid; // world_w * world_h
 
 void render_game(bool is_obs);
 void reset_game();
 void cenv_close();
 
 static int randn(int n) {
-    if (n <= 1) return 0;
+    if (n <= 1)
+        return 0;
     return std::uniform_int_distribution<int>(0, n - 1)(rng);
 }
 
 static int idx(int x, int y) { return y * world_w + x; }
 
 static int get_obj(int x, int y) {
-    if (x < 0 || y < 0 || x >= world_w || y >= world_h) return CELL_OOB;
+    if (x < 0 || y < 0 || x >= world_w || y >= world_h)
+        return CELL_OOB;
     return grid[idx(x, y)];
 }
 static int get_obj_i(int i) {
-    if (i < 0 || i >= world_w * world_h) return CELL_OOB;
+    if (i < 0 || i >= world_w * world_h)
+        return CELL_OOB;
     return grid[i];
 }
 static void set_obj(int x, int y, int v) {
-    if (x < 0 || y < 0 || x >= world_w || y >= world_h) return;
+    if (x < 0 || y < 0 || x >= world_w || y >= world_h)
+        return;
     grid[idx(x, y)] = v;
 }
 static void set_obj_i(int i, int v) {
-    if (i < 0 || i >= world_w * world_h) return;
+    if (i < 0 || i >= world_w * world_h)
+        return;
     grid[i] = v;
 }
 
 static int stationary(int t) {
-    if (t == CELL_MOVING_DIAMOND) return CELL_DIAMOND;
-    if (t == CELL_MOVING_BOULDER) return CELL_BOULDER;
+    if (t == CELL_MOVING_DIAMOND)
+        return CELL_DIAMOND;
+    if (t == CELL_MOVING_BOULDER)
+        return CELL_BOULDER;
     return t;
 }
 static int moving(int t) {
-    if (t == CELL_DIAMOND) return CELL_MOVING_DIAMOND;
-    if (t == CELL_BOULDER) return CELL_MOVING_BOULDER;
+    if (t == CELL_DIAMOND)
+        return CELL_MOVING_DIAMOND;
+    if (t == CELL_BOULDER)
+        return CELL_MOVING_BOULDER;
     return t;
 }
-static bool is_moving(int t) {
-    return t == CELL_MOVING_BOULDER || t == CELL_MOVING_DIAMOND;
-}
+static bool is_moving(int t) { return t == CELL_MOVING_BOULDER || t == CELL_MOVING_DIAMOND; }
 static bool is_round(int t) {
     t = stationary(t);
     return t == CELL_BOULDER || t == CELL_DIAMOND;
 }
-static bool is_free(int x, int y) {
-    return get_obj(x, y) == CELL_SPACE && !(x == agent_x && y == agent_y);
-}
+static bool is_free(int x, int y) { return get_obj(x, y) == CELL_SPACE && !(x == agent_x && y == agent_y); }
 
 int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
-    if (g_initialized) cenv_close();
+    if (g_initialized)
+        cenv_close();
     window_width = 512;
     window_height = 512;
 
     unsigned int seed = (unsigned int)time(nullptr);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed")   seed = (unsigned int)options[i].value.i;
-        if (name == "width")  window_width  = options[i].value.i;
-        if (name == "height") window_height = options[i].value.i;
+        if (name == "seed")
+            seed = (unsigned int)options[i].value.i;
+        if (name == "width")
+            window_width = options[i].value.i;
+        if (name == "height")
+            window_height = options[i].value.i;
     }
 
-    if (!targets.open("Miner", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+    if (!targets.open("Miner", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -156,14 +156,19 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
-    reset_data.observations_size = 1; reset_data.observations = &observation;
-    reset_data.infos_size = 0; reset_data.infos = nullptr;
-    step_data.observations_size = 1;  step_data.observations = &observation;
+    reset_data.observations_size = 1;
+    reset_data.observations = &observation;
+    reset_data.infos_size = 0;
+    reset_data.infos = nullptr;
+    step_data.observations_size = 1;
+    step_data.observations = &observation;
     step_data.reward.f = 0.f;
-    step_data.terminated = false; step_data.truncated = false;
-    step_data.infos_size = 0; step_data.infos = nullptr;
+    step_data.terminated = false;
+    step_data.truncated = false;
+    step_data.infos_size = 0;
+    step_data.infos = nullptr;
     rng.seed(seed);
 
     tex_player.load("assets/misc_assets/robot_greenDrive1.png");
@@ -174,14 +179,10 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     tex_brick.load("assets/misc_assets/tile_bricksGrey.png");
 
     std::vector<std::string> bg_names = {
-        "assets/platform_backgrounds/back_cave.png",
-        "assets/platform_backgrounds/airadventurelevel1.png",
-        "assets/platform_backgrounds/airadventurelevel2.png",
-        "assets/platform_backgrounds/alien_bg.png",
-        "assets/platform_backgrounds/another_world_bg.png",
-        "assets/platform_backgrounds/battleback1.png",
-        "assets/platform_backgrounds/battleback2.png",
-        "assets/platform_backgrounds/battleback3.png",
+        "assets/platform_backgrounds/back_cave.png",          "assets/platform_backgrounds/airadventurelevel1.png",
+        "assets/platform_backgrounds/airadventurelevel2.png", "assets/platform_backgrounds/alien_bg.png",
+        "assets/platform_backgrounds/another_world_bg.png",   "assets/platform_backgrounds/battleback1.png",
+        "assets/platform_backgrounds/battleback2.png",        "assets/platform_backgrounds/battleback3.png",
     };
     bg_textures.resize(bg_names.size());
     for (int i = 0; i < (int)bg_names.size(); i++)
@@ -208,9 +209,8 @@ void reset_game() {
     const int area = world_w * world_h;
     grid.assign(area, CELL_DIRT);
 
-    int num_diamonds = (int)(12.f / 400.f * area);  // 12
-    int num_boulders = (int)(80.f / 400.f * area);  // 80
-    int n_pick = num_diamonds + num_boulders + 1;
+    int num_diamonds = (int)(12.f / 400.f * area); // 12
+    int num_boulders = (int)(80.f / 400.f * area); // 80
 
     std::vector<int> cells(area);
     std::iota(cells.begin(), cells.end(), 0);
@@ -231,7 +231,8 @@ void reset_game() {
 
     std::vector<int> dirt_cells;
     for (int i = 0; i < area; i++)
-        if (grid[i] == CELL_DIRT) dirt_cells.push_back(i);
+        if (grid[i] == CELL_DIRT)
+            dirt_cells.push_back(i);
 
     set_obj(agent_x, agent_y, CELL_SPACE);
     for (int i = -1; i <= 1; i++)
@@ -247,7 +248,8 @@ void reset_game() {
             exit_cands.push_back(cell);
     }
     if (exit_cands.empty()) {
-        exit_x = 0; exit_y = world_h - 1;
+        exit_x = 0;
+        exit_y = world_h - 1;
         set_obj(exit_x, exit_y, CELL_SPACE);
     } else {
         int exit_cell = exit_cands[randn((int)exit_cands.size())];
@@ -270,14 +272,18 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     }
 
     int move_action = action % 9;
-    if (action >= 9) move_action = 4;
+    if (action >= 9)
+        move_action = 4;
     int dx = move_action / 3 - 1;
     int dy = move_action % 3 - 1;
-    if (dx != 0) dy = 0;  // original set_action_xy: no diagonals
+    if (dx != 0)
+        dy = 0; // original set_action_xy: no diagonals
 
     agent_vx = dx;
-    if (dx > 0) player_flip = false;
-    if (dx < 0) player_flip = true;
+    if (dx > 0)
+        player_flip = false;
+    if (dx < 0)
+        player_flip = true;
 
     float reward = 0.f;
     bool terminated = false;
@@ -297,20 +303,16 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     }
 
     // Push (original: after a blocked step, vx==0)
-    if (!moved && dx == 1 && agent_x < world_w - 2
-        && get_obj(agent_x + 1, agent_y) == CELL_BOULDER
-        && get_obj(agent_x + 2, agent_y) == CELL_SPACE) {
+    if (!moved && dx == 1 && agent_x < world_w - 2 && get_obj(agent_x + 1, agent_y) == CELL_BOULDER &&
+        get_obj(agent_x + 2, agent_y) == CELL_SPACE) {
         set_obj(agent_x + 1, agent_y, CELL_SPACE);
         set_obj(agent_x + 2, agent_y, CELL_BOULDER);
         agent_x += 1;
-        moved = 1;
-    } else if (!moved && dx == -1 && agent_x > 1
-        && get_obj(agent_x - 1, agent_y) == CELL_BOULDER
-        && get_obj(agent_x - 2, agent_y) == CELL_SPACE) {
+    } else if (!moved && dx == -1 && agent_x > 1 && get_obj(agent_x - 1, agent_y) == CELL_BOULDER &&
+               get_obj(agent_x - 2, agent_y) == CELL_SPACE) {
         set_obj(agent_x - 1, agent_y, CELL_SPACE);
         set_obj(agent_x - 2, agent_y, CELL_BOULDER);
         agent_x -= 1;
-        moved = 1;
     }
 
     int standing = get_obj(agent_x, agent_y);
@@ -326,10 +328,10 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         int obj_x = i % world_w;
         int obj_y = i / world_w;
         int stat = stationary(obj);
-        if (stat == CELL_DIAMOND) diamonds_count++;
+        if (stat == CELL_DIAMOND)
+            diamonds_count++;
 
-        if (obj == CELL_BOULDER || obj == CELL_MOVING_BOULDER
-            || obj == CELL_DIAMOND || obj == CELL_MOVING_DIAMOND) {
+        if (obj == CELL_BOULDER || obj == CELL_MOVING_BOULDER || obj == CELL_DIAMOND || obj == CELL_MOVING_DIAMOND) {
             int below_x = obj_x, below_y = obj_y - 1;
             int obj2 = get_obj(below_x, below_y);
             bool agent_below = (agent_x == below_x && agent_y == below_y);
@@ -339,14 +341,11 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
                 set_obj(below_x, below_y, moving(obj));
             } else if (agent_below && is_moving(obj)) {
                 terminated = true;
-            } else if (is_round(obj2) && obj_x > 0
-                       && is_free(obj_x - 1, obj_y)
-                       && is_free(obj_x - 1, obj_y - 1)) {
+            } else if (is_round(obj2) && obj_x > 0 && is_free(obj_x - 1, obj_y) && is_free(obj_x - 1, obj_y - 1)) {
                 set_obj_i(i, CELL_SPACE);
                 set_obj(obj_x - 1, obj_y, stationary(obj));
-            } else if (is_round(obj2) && obj_x < world_w - 1
-                       && is_free(obj_x + 1, obj_y)
-                       && is_free(obj_x + 1, obj_y - 1)) {
+            } else if (is_round(obj2) && obj_x < world_w - 1 && is_free(obj_x + 1, obj_y) &&
+                       is_free(obj_x + 1, obj_y - 1)) {
                 set_obj_i(i, CELL_SPACE);
                 set_obj(obj_x + 1, obj_y, stat);
             } else {
@@ -366,7 +365,7 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
     step_data.reward.f = reward;
     step_data.terminated = terminated;
-    step_data.truncated  = truncated;
+    step_data.truncated = truncated;
 
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
@@ -376,36 +375,38 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed") rng.seed((unsigned int)options[i].value.i);
+        if (name == "seed")
+            rng.seed((unsigned int)options[i].value.i);
     }
     reset_game();
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
 }
 
-static void blit(Asset_Texture* tex, float x, float y, float rx, float ry,
-                 float cam_x, float cam_y, float pix, int w, int h, bool flip) {
-    if (!tex || tex->width == 0) return;
+static void blit(Asset_Texture* tex, float x, float y, float rx, float ry, float cam_x, float cam_y, float pix, int w,
+                 int h, bool flip) {
+    if (!tex || tex->width == 0)
+        return;
     SDL_FRect dst;
     dst.w = 2.f * rx * pix;
     dst.h = 2.f * ry * pix;
     dst.x = (x - cam_x) * pix + 0.5f * (float)w - rx * pix;
     dst.y = (cam_y - y) * pix + 0.5f * (float)h - ry * pix;
     SDL_Texture* t = gr.rendering_obs ? tex->obs_texture : tex->window_texture;
-    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, 0.0,
-                             nullptr, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, 0.0, nullptr,
+                             flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
 void render_game(bool is_obs) {
     gr.rendering_obs = is_obs;
-    int width  = is_obs ? obs_width  : window_width;
+    int width = is_obs ? obs_width : window_width;
     int height = is_obs ? obs_height : window_height;
 
     SDL_SetRenderDrawColor(gr.get_renderer(), 0, 0, 0, 255);
     SDL_RenderClear(gr.get_renderer());
 
     float view = (distribution_mode == DIST_MEMORY) ? 8.0f : (float)world_h;
-    float pix  = (float)height / view;
+    float pix = (float)height / view;
     float cam_x = (distribution_mode == DIST_MEMORY) ? (agent_x + 0.5f) : (0.5f * world_w);
     float cam_y = (distribution_mode == DIST_MEMORY) ? (agent_y + 0.5f) : (0.5f * world_h);
     float wr = 0.5f;
@@ -413,29 +414,30 @@ void render_game(bool is_obs) {
     if (!bg_textures.empty()) {
         Asset_Texture* bg = &bg_textures[bg_index];
         if (bg->width > 0) {
-            SDL_FRect dst{ 0, 0, (float)width, (float)height };
+            SDL_FRect dst{0, 0, (float)width, (float)height};
             SDL_Texture* t = is_obs ? bg->obs_texture : bg->window_texture;
             SDL_RenderTexture(gr.get_renderer(), t, nullptr, &dst);
         }
     }
 
-    blit(&tex_exit, exit_x + 0.5f, exit_y + 0.5f, wr, wr,
-         cam_x, cam_y, pix, width, height, false);
+    blit(&tex_exit, exit_x + 0.5f, exit_y + 0.5f, wr, wr, cam_x, cam_y, pix, width, height, false);
 
     for (int gy = 0; gy < world_h; gy++) {
         for (int gx = 0; gx < world_w; gx++) {
             int t = get_obj(gx, gy);
             Asset_Texture* tex = nullptr;
-            if (t == CELL_DIRT) tex = &tex_dirt;
-            else if (t == CELL_BOULDER || t == CELL_MOVING_BOULDER) tex = &tex_boulder;
-            else if (t == CELL_DIAMOND || t == CELL_MOVING_DIAMOND) tex = &tex_diamond;
+            if (t == CELL_DIRT)
+                tex = &tex_dirt;
+            else if (t == CELL_BOULDER || t == CELL_MOVING_BOULDER)
+                tex = &tex_boulder;
+            else if (t == CELL_DIAMOND || t == CELL_MOVING_DIAMOND)
+                tex = &tex_diamond;
             if (tex)
                 blit(tex, gx + 0.5f, gy + 0.5f, wr, wr, cam_x, cam_y, pix, width, height, false);
         }
     }
 
-    blit(&tex_player, agent_x + 0.5f, agent_y + 0.5f, wr, wr,
-         cam_x, cam_y, pix, width, height, player_flip);
+    blit(&tex_player, agent_x + 0.5f, agent_y + 0.5f, wr, wr, cam_x, cam_y, pix, width, height, player_flip);
 
     SDL_RenderPresent(gr.get_renderer());
 }
@@ -446,7 +448,8 @@ int32_t cenv_render() {
 }
 
 void cenv_close() {
-    if (!g_initialized) return;
+    if (!g_initialized)
+        return;
     tex_player = Asset_Texture();
     tex_boulder = Asset_Texture();
     tex_diamond = Asset_Texture();
@@ -463,6 +466,7 @@ void cenv_close() {
     free(make_data.observation_spaces);
     free(make_data.action_spaces[0].value_buffer.i);
     free(make_data.action_spaces);
-    free(observation.value_buffer.b); observation.value_buffer.b = nullptr;
+    free(observation.value_buffer.b);
+    observation.value_buffer.b = nullptr;
     g_initialized = false;
 }

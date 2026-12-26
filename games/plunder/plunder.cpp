@@ -30,10 +30,10 @@ cenv_key_value observation;
 
 static bool g_initialized = false;
 
-const int obs_width  = 64;
+const int obs_width = 64;
 const int obs_height = 64;
 const int num_actions = 15;
-int window_width  = 512;
+int window_width = 512;
 int window_height = 512;
 
 // Hard mode (original plunder.cpp)
@@ -52,14 +52,7 @@ const int NUM_SHIP_TYPES = 6;
 const int NUM_CURRENT_TYPES = 2;
 const int TARGET_QUOTA = 20;
 
-enum EntType {
-    ENT_SHIP = 0,
-    ENT_BULLET,
-    ENT_PANEL,
-    ENT_LEGEND_BG,
-    ENT_LEGEND,
-    ENT_EXPLOSION
-};
+enum EntType { ENT_SHIP = 0, ENT_BULLET, ENT_PANEL, ENT_LEGEND_BG, ENT_LEGEND, ENT_EXPLOSION };
 
 struct Ent {
     EntType type;
@@ -103,46 +96,48 @@ void cenv_close();
 
 static float rand01() { return std::uniform_real_distribution<float>(0.f, 1.f)(rng); }
 static int randn(int n) {
-    if (n <= 1) return 0;
+    if (n <= 1)
+        return 0;
     return std::uniform_int_distribution<int>(0, n - 1)(rng);
 }
 
-static bool aabb(float x1, float y1, float rx1, float ry1,
-                 float x2, float y2, float rx2, float ry2) {
+static bool aabb(float x1, float y1, float rx1, float ry1, float x2, float y2, float rx2, float ry2) {
     return std::fabs(x1 - x2) < (rx1 + rx2) && std::fabs(y1 - y2) < (ry1 + ry2);
 }
 
-static bool hits(const Ent& a, const Ent& b) {
-    return aabb(a.x, a.y, a.rx, a.ry, b.x, b.y, b.rx, b.ry);
-}
+static bool hits(const Ent &a, const Ent &b) { return aabb(a.x, a.y, a.rx, a.ry, b.x, b.y, b.rx, b.ry); }
 
-static bool hits_player(const Ent& e) {
-    return aabb(player_x, player_y, player_rx, player_ry, e.x, e.y, e.rx, e.ry);
-}
+static bool hits_player(const Ent &e) { return aabb(player_x, player_y, player_rx, player_ry, e.x, e.y, e.rx, e.ry); }
 
-static void match_aspect(Ent& e, const Asset_Texture& tex) {
-    if (tex.width <= 0 || tex.height <= 0) return;
+static void match_aspect(Ent &e, const Asset_Texture &tex) {
+    if (tex.width <= 0 || tex.height <= 0)
+        return;
     float aspect = (float)tex.width / (float)tex.height;
     e.ry = e.rx / aspect;
 }
 
-static void match_aspect_player(const Asset_Texture& tex) {
-    if (tex.width <= 0 || tex.height <= 0) return;
+static void match_aspect_player(const Asset_Texture &tex) {
+    if (tex.width <= 0 || tex.height <= 0)
+        return;
     float aspect = (float)tex.width / (float)tex.height;
     player_ry = player_rx / aspect;
 }
 
-static bool any_overlap(const Ent& m, bool with_player) {
-    if (with_player && hits_player(m)) return true;
-    for (const auto& e : entities) {
-        if (e.will_erase) continue;
-        if (hits(m, e)) return true;
+static bool any_overlap(const Ent &m, bool with_player) {
+    if (with_player && hits_player(m))
+        return true;
+    for (const auto &e : entities) {
+        if (e.will_erase)
+            continue;
+        if (hits(m, e))
+            return true;
     }
     return false;
 }
 
 static bool is_target_theme(int theme) {
-    if (theme < 0 || theme >= (int)target_bools.size()) return false;
+    if (theme < 0 || theme >= (int)target_bools.size())
+        return false;
     return target_bools[theme] != 0;
 }
 
@@ -150,20 +145,23 @@ int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
-    if (g_initialized) cenv_close();
+    if (g_initialized)
+        cenv_close();
     window_width = 512;
     window_height = 512;
 
     unsigned int seed = (unsigned int)time(nullptr);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed")   seed = (unsigned int)options[i].value.i;
-        if (name == "width")  window_width  = options[i].value.i;
-        if (name == "height") window_height = options[i].value.i;
+        if (name == "seed")
+            seed = (unsigned int)options[i].value.i;
+        if (name == "width")
+            window_width = options[i].value.i;
+        if (name == "height")
+            window_height = options[i].value.i;
     }
 
-    if (!targets.open("Plunder", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+    if (!targets.open("Plunder", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -189,14 +187,19 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
-    reset_data.observations_size = 1; reset_data.observations = &observation;
-    reset_data.infos_size = 0; reset_data.infos = nullptr;
-    step_data.observations_size = 1;  step_data.observations = &observation;
+    reset_data.observations_size = 1;
+    reset_data.observations = &observation;
+    reset_data.infos_size = 0;
+    reset_data.infos = nullptr;
+    step_data.observations_size = 1;
+    step_data.observations = &observation;
     step_data.reward.f = 0.f;
-    step_data.terminated = false; step_data.truncated = false;
-    step_data.infos_size = 0; step_data.infos = nullptr;
+    step_data.terminated = false;
+    step_data.truncated = false;
+    step_data.infos_size = 0;
+    step_data.infos = nullptr;
     rng.seed(seed);
 
     tex_ship.resize(NUM_SHIP_TYPES);
@@ -208,12 +211,9 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     tex_explosion.load("assets/misc_assets/explosion1.png");
 
     std::vector<std::string> bg_names = {
-        "assets/water_backgrounds/water1.png",
-        "assets/water_backgrounds/water2.png",
-        "assets/water_backgrounds/water3.png",
-        "assets/water_backgrounds/water4.png",
-        "assets/water_backgrounds/underwater1.png",
-        "assets/water_backgrounds/underwater2.png",
+        "assets/water_backgrounds/water1.png",      "assets/water_backgrounds/water2.png",
+        "assets/water_backgrounds/water3.png",      "assets/water_backgrounds/water4.png",
+        "assets/water_backgrounds/underwater1.png", "assets/water_backgrounds/underwater2.png",
         "assets/water_backgrounds/underwater3.png",
     };
     bg_textures.resize(bg_names.size());
@@ -291,7 +291,10 @@ void reset_game() {
         for (int attempt = 0; attempt < 80; attempt++) {
             p.x = rand01() * WORLD_W;
             p.y = 0.25f * WORLD_H + rand01() * (0.25f * WORLD_H);
-            if (!any_overlap(p, true)) { ok = true; break; }
+            if (!any_overlap(p, true)) {
+                ok = true;
+                break;
+            }
         }
         if (ok)
             entities.push_back(p);
@@ -302,7 +305,8 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
-        if (name == "seed") rng.seed((unsigned int)options[i].value.i);
+        if (name == "seed")
+            rng.seed((unsigned int)options[i].value.i);
     }
     reset_game();
     render_game(true);
@@ -326,23 +330,29 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         move_action = 4;
     }
 
-    float avx = (float)(move_action / 3 - 1);
+    const int move_column = move_action / 3;
+    const float avx = move_column - 1.0f;
 
     player_vx = DECAY * ((1.f - MIXRATE) * player_vx + MIXRATE * MAXSPEED * avx);
     player_vy = 0.f;
     player_x += player_vx;
     player_y = 1.f + player_ry;
-    if (player_x < min_agent_x) player_x = min_agent_x;
-    if (player_x > WORLD_W - player_rx) player_x = WORLD_W - player_rx;
-    if (player_x < player_rx) player_x = player_rx;
+    if (player_x < min_agent_x)
+        player_x = min_agent_x;
+    if (player_x > WORLD_W - player_rx)
+        player_x = WORLD_W - player_rx;
+    if (player_x < player_rx)
+        player_x = player_rx;
 
-    for (auto& e : entities) {
-        if (e.will_erase) continue;
+    for (auto &e : entities) {
+        if (e.will_erase)
+            continue;
         e.x += e.vx;
         e.y += e.vy;
         if (e.expire > 0) {
             e.expire--;
-            if (e.expire == 0) e.will_erase = true;
+            if (e.expire == 0)
+                e.will_erase = true;
         }
         if (e.type == ENT_SHIP) {
             if (e.x + e.rx < 0.f || e.x - e.rx > WORLD_W)
@@ -358,11 +368,14 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     bool terminated = false;
     std::vector<Ent> spawned;
 
-    for (auto& b : entities) {
-        if (b.will_erase || b.type != ENT_BULLET) continue;
-        for (auto& t : entities) {
-            if (t.will_erase || &t == &b) continue;
-            if (!hits(b, t)) continue;
+    for (auto &b : entities) {
+        if (b.will_erase || b.type != ENT_BULLET)
+            continue;
+        for (auto &t : entities) {
+            if (t.will_erase || &t == &b)
+                continue;
+            if (!hits(b, t))
+                continue;
             if (t.type == ENT_SHIP) {
                 t.will_erase = true;
                 b.will_erase = true;
@@ -375,8 +388,10 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
                 }
                 Ent ex;
                 ex.type = ENT_EXPLOSION;
-                ex.x = t.x; ex.y = t.y;
-                ex.vx = t.vx * 0.5f; ex.vy = t.vy * 0.5f;
+                ex.x = t.x;
+                ex.y = t.y;
+                ex.vx = t.vx * 0.5f;
+                ex.vy = t.vy * 0.5f;
                 ex.rx = ex.ry = 0.5f * t.rx;
                 ex.expire = 8;
                 spawned.push_back(ex);
@@ -398,7 +413,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         Ent s;
         s.type = ENT_SHIP;
         s.y = ent_y;
-        s.vx = ent_vx; s.vy = 0;
+        s.vx = ent_vx;
+        s.vy = 0;
         s.rx = ent_r;
         s.theme = image_permutation[randn(NUM_CURRENT_TYPES)];
         match_aspect(s, tex_ship[s.theme]);
@@ -424,66 +440,67 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
     }
 
     juice_left -= 0.0015f;
-    if (juice_left >= 1.f) juice_left = 1.f;
-    if (juice_left <= 0.f) terminated = true;
+    if (juice_left >= 1.f)
+        juice_left = 1.f;
+    if (juice_left <= 0.f)
+        terminated = true;
 
     if (targets_hit >= target_quota) {
         terminated = true;
         reward += COMPLETION_BONUS;
     }
 
-    entities.erase(std::remove_if(entities.begin(), entities.end(),
-        [](const Ent& e){ return e.will_erase; }), entities.end());
+    entities.erase(std::remove_if(entities.begin(), entities.end(), [](const Ent &e) { return e.will_erase; }),
+                   entities.end());
 
     cur_time++;
     bool truncated = !terminated && cur_time >= TIMEOUT;
 
     step_data.reward.f = reward;
     step_data.terminated = terminated;
-    step_data.truncated  = truncated;
+    step_data.truncated = truncated;
 
     render_game(true);
     return targets.read_observation(observation.value_buffer.b);
 }
 
-static void blit(Asset_Texture* tex, float x, float y, float rx, float ry,
-                 float cam_x, float cam_y, float pix, int w, int h,
-                 float rotation, bool flip) {
-    if (!tex || tex->width == 0) return;
+static void blit(Asset_Texture* tex, float x, float y, float rx, float ry, float cam_x, float cam_y, float pix, int w,
+                 int h, float rotation, bool flip) {
+    if (!tex || tex->width == 0)
+        return;
     SDL_FRect dst;
     dst.w = 2.f * rx * pix;
     dst.h = 2.f * ry * pix;
     dst.x = (x - cam_x) * pix + 0.5f * (float)w - rx * pix;
     dst.y = (cam_y - y) * pix + 0.5f * (float)h - ry * pix;
     SDL_Texture* t = gr.rendering_obs ? tex->obs_texture : tex->window_texture;
-    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst,
-                             rotation * 180.f / (float)M_PI, nullptr,
+    SDL_RenderTextureRotated(gr.get_renderer(), t, nullptr, &dst, rotation * 180.f / (float)M_PI, nullptr,
                              flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
 void render_game(bool is_obs) {
     gr.rendering_obs = is_obs;
-    int width  = is_obs ? obs_width  : window_width;
+    int width = is_obs ? obs_width : window_width;
     int height = is_obs ? obs_height : window_height;
 
     SDL_SetRenderDrawColor(gr.get_renderer(), 0, 0, 0, 255);
     SDL_RenderClear(gr.get_renderer());
 
     float view = WORLD_H;
-    float pix  = (float)height / view;
+    float pix = (float)height / view;
     float cam_x = 0.5f * WORLD_W;
     float cam_y = 0.5f * WORLD_H;
 
     if (!bg_textures.empty()) {
         Asset_Texture* bg = &bg_textures[bg_index];
         if (bg->width > 0) {
-            SDL_FRect dst{ 0, 0, (float)width, (float)height };
+            SDL_FRect dst{0, 0, (float)width, (float)height};
             SDL_Texture* t = is_obs ? bg->obs_texture : bg->window_texture;
             SDL_RenderTexture(gr.get_renderer(), t, nullptr, &dst);
         }
     }
 
-    for (const auto& e : entities) {
+    for (const auto &e : entities) {
         if (e.type == ENT_LEGEND_BG)
             blit(&tex_target_bg, e.x, e.y, e.rx, e.ry, cam_x, cam_y, pix, width, height, 0.f, false);
         else if (e.type == ENT_PANEL)
@@ -498,15 +515,15 @@ void render_game(bool is_obs) {
             blit(&tex_explosion, e.x, e.y, e.rx, e.ry, cam_x, cam_y, pix, width, height, 0.f, false);
     }
 
-    blit(&tex_ship[player_theme], player_x, player_y, player_rx, player_ry,
-         cam_x, cam_y, pix, width, height, player_rot, false);
+    blit(&tex_ship[player_theme], player_x, player_y, player_rx, player_ry, cam_x, cam_y, pix, width, height,
+         player_rot, false);
 
     // HUD: juice (green) and quota progress (pink)
-    SDL_FRect juice{ 0.25f * pix, 0.25f * pix, WORLD_W * juice_left * pix, 0.5f * pix };
+    SDL_FRect juice{0.25f * pix, 0.25f * pix, WORLD_W * juice_left * pix, 0.5f * pix};
     SDL_SetRenderDrawColor(gr.get_renderer(), 66, 245, 135, 255);
     SDL_RenderFillRect(gr.get_renderer(), &juice);
     float prog = (target_quota > 0) ? (targets_hit * 1.f / target_quota) : 0.f;
-    SDL_FRect quota{ 0.25f * pix, 0.75f * pix, WORLD_W * prog * pix, 0.5f * pix };
+    SDL_FRect quota{0.25f * pix, 0.75f * pix, WORLD_W * prog * pix, 0.5f * pix};
     SDL_SetRenderDrawColor(gr.get_renderer(), 245, 66, 144, 255);
     SDL_RenderFillRect(gr.get_renderer(), &quota);
 
@@ -519,7 +536,8 @@ int32_t cenv_render() {
 }
 
 void cenv_close() {
-    if (!g_initialized) return;
+    if (!g_initialized)
+        return;
     entities.clear();
     tex_ship.clear();
     tex_bullet = Asset_Texture();
@@ -536,6 +554,7 @@ void cenv_close() {
     free(make_data.observation_spaces);
     free(make_data.action_spaces[0].value_buffer.i);
     free(make_data.action_spaces);
-    free(observation.value_buffer.b); observation.value_buffer.b = nullptr;
+    free(observation.value_buffer.b);
+    observation.value_buffer.b = nullptr;
     g_initialized = false;
 }

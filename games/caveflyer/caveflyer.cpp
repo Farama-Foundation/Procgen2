@@ -41,7 +41,9 @@ std::mt19937 rng;
 static RenderTargets targets;
 
 const int sub_steps = 4; // Physics sub-steps
-float dt = 1.0f / sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
+float dt =
+    1.0f /
+    sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
 
 // Systems
 std::shared_ptr<System_Sprite_Render> sprite_render;
@@ -66,21 +68,19 @@ static void apply_distribution_mode() {
 }
 
 // Big list of different background images
-std::vector<std::string> background_names {
-    "assets/space_backgrounds/deep_space_01.png",
-    "assets/space_backgrounds/spacegen_01.png",
-    "assets/space_backgrounds/milky_way_01.png",
-    "assets/space_backgrounds/ez_space_lite_01.png",
-    "assets/space_backgrounds/meyespace_v1_01.png",
-    "assets/space_backgrounds/eye_nebula_01.png",
-    "assets/space_backgrounds/deep_sky_01.png",
-    "assets/space_backgrounds/space_nebula_01.png",
-    "assets/space_backgrounds/Background-1.png",
-    "assets/space_backgrounds/Background-2.png",
-    "assets/space_backgrounds/Background-3.png",
-    "assets/space_backgrounds/Background-4.png",
-    "assets/space_backgrounds/parallax-space-backgound.png"
-};
+std::vector<std::string> background_names{"assets/space_backgrounds/deep_space_01.png",
+                                          "assets/space_backgrounds/spacegen_01.png",
+                                          "assets/space_backgrounds/milky_way_01.png",
+                                          "assets/space_backgrounds/ez_space_lite_01.png",
+                                          "assets/space_backgrounds/meyespace_v1_01.png",
+                                          "assets/space_backgrounds/eye_nebula_01.png",
+                                          "assets/space_backgrounds/deep_sky_01.png",
+                                          "assets/space_backgrounds/space_nebula_01.png",
+                                          "assets/space_backgrounds/Background-1.png",
+                                          "assets/space_backgrounds/Background-2.png",
+                                          "assets/space_backgrounds/Background-3.png",
+                                          "assets/space_backgrounds/Background-4.png",
+                                          "assets/space_backgrounds/parallax-space-backgound.png"};
 
 std::vector<Asset_Texture> background_textures;
 
@@ -91,9 +91,7 @@ float current_background_offset_x = 0.0f;
 void render_game(bool is_obs);
 void reset();
 
-int32_t cenv_get_env_version() {
-    return version;
-}
+int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
@@ -114,21 +112,18 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             seed = options[i].value.i;
-        }
-        else if (name == "width") {
+        } else if (name == "width") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_width = options[i].value.i;
-        }
-        else if (name == "height") {
+        } else if (name == "height") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_height = options[i].value.i;
         }
     }
-    
-    if (!targets.open("CaveFlyer", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+
+    if (!targets.open("CaveFlyer", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -141,7 +136,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     make_data.observation_spaces[0].value_type = CENV_SPACE_TYPE_BOX;
     make_data.observation_spaces[0].value_buffer_size = 2; // Low and high
 
-    make_data.observation_spaces[0].value_buffer.f = (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
+    make_data.observation_spaces[0].value_buffer.f =
+        (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
 
     // Low and high
     make_data.observation_spaces[0].value_buffer.f[0] = 0.0f;
@@ -161,7 +157,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3 * sizeof(uint8_t));
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
     // Reset data
     reset_data.observations_size = 1;
@@ -200,7 +196,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
 
     // Tile map setup
     tilemap = c.register_system<System_Tilemap>();
-    Signature tilemap_signature{ 0 }; // Operates on nothing
+    Signature tilemap_signature{0}; // Operates on nothing
     c.set_system_signature<System_Tilemap>(tilemap_signature);
 
     tilemap->init();
@@ -369,15 +365,16 @@ void render_game(bool is_obs) {
     int height = is_obs ? obs_height : window_height;
 
     gr.camera_scale = game_zoom * static_cast<float>(width) / static_cast<float>(obs_width);
-    gr.camera_size = Vector2{ static_cast<float>(width), static_cast<float>(height) };
+    gr.camera_size = Vector2{static_cast<float>(width), static_cast<float>(height)};
 
     // Draw background image
     Asset_Texture* background = &background_textures[current_background_index];
 
     float background_aspect = static_cast<float>(background->width) / static_cast<float>(background->height);
     float extra_width = background_aspect - 1.0f; // 1 for game world aspect, which is 64x64 tiles
-    
-    gr.render_texture(background, Vector2{ -current_background_offset_x * extra_width, 0.0f }, 64.0f * unit_to_pixels / background->height);
+
+    gr.render_texture(background, Vector2{-current_background_offset_x * extra_width, 0.0f},
+                      64.0f * unit_to_pixels / background->height);
 
     sprite_render->render(negative_z);
     tilemap->render(0);

@@ -7,11 +7,7 @@
 #include <cmath>
 #include <algorithm>
 
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 class System_Sprite_Render : public System {
 private:
@@ -21,30 +17,22 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void clear_render() {
-        render_entities.clear();
-    }
+    void clear_render() { render_entities.clear(); }
 };
 
 class System_Hazard : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 class System_Goal : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 class System_Projectile : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
     void update(float dt);
 };
 
@@ -62,7 +50,8 @@ public:
     void apply_intent(int move_action);
 
     // Collision/move; returns (alive, reached_goal)
-    std::pair<bool, bool> update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal);
+    std::pair<bool, bool> update(float dt, const std::shared_ptr<System_Hazard> &hazard,
+                                 const std::shared_ptr<System_Goal> &goal);
 
     void render();
     float jump_charge() const;

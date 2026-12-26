@@ -1,0 +1,16 @@
+# Game code mixes integer tile indices with float coordinates, and resets
+# deterministic generators when the environment supplies a seed. Keep the
+# C ABI and its enum widths stable.
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-random-generator-seed,
+  -bugprone-throwing-static-initialization,
+  performance-*,
+  -performance-enum-size,
+  -performance-type-promotion-in-math-fn
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|/)(games|native|cenv)/'

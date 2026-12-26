@@ -10,17 +10,9 @@
 #include <random>
 #include <functional>
 
-enum Tile_ID {
-    empty = 0,
-    wall_top,
-    wall_mid,
-    num_ids
-};
+enum Tile_ID { empty = 0, wall_top, wall_mid, num_ids };
 
-enum Collision_Type {
-    none = 0,
-    full
-};
+enum Collision_Type { none = 0, full };
 
 // Tile map system
 class System_Tilemap : public System {
@@ -73,13 +65,10 @@ public:
     void render(int theme);
 
     // General collision detection, returns new rectangle position and a collision flag
-    std::pair<Vector2, bool> get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func);
+    std::pair<Vector2, bool> get_collision(Rectangle rectangle,
+                                           const std::function<Collision_Type(Tile_ID)> &collision_id_func);
 
-    int get_width() const {
-        return map_width;
-    }
+    int get_width() const { return map_width; }
 
-    int get_height() const {
-        return map_height;
-    }
+    int get_height() const { return map_height; }
 };

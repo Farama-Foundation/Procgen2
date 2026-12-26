@@ -26,8 +26,7 @@ cenv_key_value observation_space{}, action_space{}, observation{};
 
 int option(cenv_option* options, int count, const char* key, int fallback) {
     for (int i = 0; i < count; ++i) {
-        if (options[i].name && !std::strcmp(options[i].name, key) &&
-            options[i].value_type == CENV_VALUE_TYPE_INT)
+        if (options[i].name && !std::strcmp(options[i].name, key) && options[i].value_type == CENV_VALUE_TYPE_INT)
             return options[i].value.i;
     }
     return fallback;
@@ -42,16 +41,14 @@ int render(bool is_observation) {
     game->draw({renderer, is_observation, game->size, float(width), float(height)});
     if (!SDL_FlushRenderer(renderer))
         return -1;
-    return is_observation ? targets.read_observation(screen)
-                          : targets.present(render_data.value_buffer.b);
+    return is_observation ? targets.read_observation(screen) : targets.present(render_data.value_buffer.b);
 }
 } // namespace
 
 namespace contest {
 Sprite::Sprite(const char* path) {
     const std::string file = asset_prefix + "assets/" + path;
-    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(
-        IMG_Load(file.c_str()), SDL_DestroySurface);
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(IMG_Load(file.c_str()), SDL_DestroySurface);
     if (!image)
         throw std::runtime_error("Cannot load " + file);
     aspect = float(image->w) / image->h;
@@ -61,16 +58,16 @@ Sprite::Sprite(const char* path) {
         throw std::runtime_error("Cannot create textures for " + file);
 }
 
-void Canvas::draw(const Sprite& sprite, const Body& body, float angle, bool flip, float alpha) const {
+void Canvas::draw(const Sprite &sprite, const Body &body, float angle, bool flip, float alpha) const {
     const SDL_FRect rect{(body.x - body.rx) * width / size, (size - body.y - body.ry) * height / size,
                          2 * body.rx * width / size, 2 * body.ry * height / size};
     auto* texture = is_observation ? sprite.observation.get() : sprite.frame.get();
     SDL_SetTextureAlphaModFloat(texture, alpha);
-    SDL_RenderTextureRotated(renderer, texture, nullptr, &rect, angle * 180 / pi,
-                             nullptr, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    SDL_RenderTextureRotated(renderer, texture, nullptr, &rect, angle * 180 / pi, nullptr,
+                             flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
-void Canvas::background(const Sprite& sprite, float offset) const {
+void Canvas::background(const Sprite &sprite, float offset) const {
     const float half_width = size * sprite.aspect / 2;
     draw(sprite, {half_width - offset * (2 * half_width - size), size / 2, half_width, size / 2});
 }
@@ -86,19 +83,18 @@ void Game::move_player(float dx, float dy) {
     // Split fast motion into quarter-tile steps and slide along blocked axes.
     const int steps = std::max(4, int(4 * std::hypot(player.vx, player.vy)));
     const float vx = player.vx / steps, vy = player.vy / steps;
-    const bool horizontal_first = dy == 0 && (dx != 0 || std::abs(vx) > std::abs(vy) ||
-        (std::abs(vx) == std::abs(vy) && step_random % 2 == 0));
+    const bool horizontal_first =
+        dy == 0 && (dx != 0 || std::abs(vx) > std::abs(vy) || (std::abs(vx) == std::abs(vy) && step_random % 2 == 0));
     auto move = [&](bool horizontal) {
-        float& position = horizontal ? player.x : player.y;
+        float &position = horizontal ? player.x : player.y;
         const float radius = horizontal ? player.rx : player.ry;
         const float delta = horizontal ? vx : vy;
         position += delta;
         for (float sx : {-0.98f, 0.98f}) {
             for (float sy : {-0.98f, 0.98f}) {
-                if (solid(int(std::floor(player.x + sx * player.rx)),
-                          int(std::floor(player.y + sy * player.ry)))) {
-                    position = delta > 0 ? std::floor(position + radius) - radius
-                                         : std::ceil(position - radius) + radius;
+                if (solid(int(std::floor(player.x + sx * player.rx)), int(std::floor(player.y + sy * player.ry)))) {
+                    position =
+                        delta > 0 ? std::floor(position + radius) - radius : std::ceil(position - radius) + radius;
                     return;
                 }
             }
@@ -136,7 +132,7 @@ int32_t cenv_make(const char* mode, cenv_option* options, int32_t count) {
         step_data.observations = &observation;
         if (cenv_reset(options, count) == 0)
             return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         SDL_Log("%s", error.what());
     }
     cenv_close();
@@ -147,8 +143,7 @@ int32_t cenv_reset(cenv_option* options, int32_t count) {
     if (!game)
         return -1;
     for (int i = 0; i < count; ++i) {
-        if (options[i].name && !std::strcmp(options[i].name, "seed") &&
-            options[i].value_type == CENV_VALUE_TYPE_INT)
+        if (options[i].name && !std::strcmp(options[i].name, "seed") && options[i].value_type == CENV_VALUE_TYPE_INT)
             game->rng.seed(options[i].value.i);
     }
     game->easy = parse_distribution_mode(options, count, game->easy ? DIST_EASY : DIST_HARD) == DIST_EASY;
@@ -174,9 +169,7 @@ int32_t cenv_step(cenv_key_value* actions, int32_t count) {
     return render(true);
 }
 
-int32_t cenv_render() {
-    return game ? render(false) : -1;
-}
+int32_t cenv_render() { return game ? render(false) : -1; }
 
 void cenv_close() {
     // Destroy game-owned textures while both software renderers are alive.

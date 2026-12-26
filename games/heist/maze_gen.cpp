@@ -7,8 +7,9 @@ struct Wall {
     int x1, y1, x2, y2;
 };
 
-int MazeGen::randn(std::mt19937& rng, int n) {
-    if (n <= 1) return 0;
+int MazeGen::randn(std::mt19937 &rng, int n) {
+    if (n <= 1)
+        return 0;
     return std::uniform_int_distribution<int>(0, n - 1)(rng);
 }
 
@@ -19,13 +20,12 @@ int MazeGen::get(int x, int y) const {
 }
 
 void MazeGen::set(int x, int y, int v) {
-    if (x < 0 || y < 0 || x >= array_dim || y >= array_dim) return;
+    if (x < 0 || y < 0 || x >= array_dim || y >= array_dim)
+        return;
     grid[to_index(x, y)] = v;
 }
 
-int MazeGen::lookup(int x, int y) const {
-    return cell_sets_idxs[maze_dim * y + x];
-}
+int MazeGen::lookup(int x, int y) const { return cell_sets_idxs[maze_dim * y + x]; }
 
 void MazeGen::set_free_cell(int x, int y) {
     set(x + MAZE_OFFSET, y + MAZE_OFFSET, SPACE);
@@ -40,12 +40,14 @@ void MazeGen::set_free_cell(int x, int y) {
 int MazeGen::get_obj(int idx) const {
     int x = idx % array_dim;
     int y = idx / array_dim;
-    if (x <= 0 || x >= array_dim - 1) return INVALID_OBJ;
-    if (y <= 0 || y >= array_dim - 1) return INVALID_OBJ;
+    if (x <= 0 || x >= array_dim - 1)
+        return INVALID_OBJ;
+    if (y <= 0 || y >= array_dim - 1)
+        return INVALID_OBJ;
     return get(x, y);
 }
 
-void MazeGen::get_neighbors(int idx, int type, std::vector<int>& neighbors) const {
+void MazeGen::get_neighbors(int idx, int type, std::vector<int> &neighbors) const {
     int x = idx % array_dim;
     int y = idx / array_dim;
     neighbors.clear();
@@ -58,7 +60,7 @@ void MazeGen::get_neighbors(int idx, int type, std::vector<int>& neighbors) cons
     }
 }
 
-int MazeGen::expand_to_type(std::set<int>& s0, std::set<int>& s1, int type) {
+int MazeGen::expand_to_type(std::set<int> &s0, std::set<int> &s1, int type) {
     std::set<int> curr = s0;
     std::vector<int> target_elems, adj_space;
 
@@ -90,7 +92,7 @@ std::vector<int> MazeGen::filter_cells(int type) const {
     return found;
 }
 
-void MazeGen::generate_maze(int dim, std::mt19937& rng) {
+void MazeGen::generate_maze(int dim, std::mt19937 &rng) {
     maze_dim = dim;
     array_dim = maze_dim + 2;
     const std::size_t cell_count = static_cast<std::size_t>(array_dim) * array_dim;
@@ -142,9 +144,7 @@ void MazeGen::generate_maze(int dim, std::mt19937& rng) {
         int y0 = (wall.y1 + wall.y2) / 2;
         int center = maze_dim * y0 + x0;
 
-        bool can_remove =
-            (get(x0 + MAZE_OFFSET, y0 + MAZE_OFFSET) == WALL_OBJ) &&
-            (s0_idx != s1_idx);
+        bool can_remove = (get(x0 + MAZE_OFFSET, y0 + MAZE_OFFSET) == WALL_OBJ) && (s0_idx != s1_idx);
 
         if (can_remove) {
             set_free_cell(wall.x1, wall.y1);
@@ -161,7 +161,7 @@ void MazeGen::generate_maze(int dim, std::mt19937& rng) {
     }
 }
 
-void MazeGen::generate_maze_with_doors(int dim, int num_doors, std::mt19937& rng) {
+void MazeGen::generate_maze_with_doors(int dim, int num_doors, std::mt19937 &rng) {
     generate_maze(dim, rng);
 
     std::vector<int> forks;

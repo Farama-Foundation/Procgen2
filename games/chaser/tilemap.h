@@ -10,24 +10,11 @@
 #include <random>
 #include <functional>
 
-enum Distribution_Mode {
-    easy_mode,
-    hard_mode,
-    extreme_mode
-};
+enum Distribution_Mode { easy_mode, hard_mode, extreme_mode };
 
-enum Tile_ID {
-    out_of_bounds = -1,
-    empty = 0,
-    wall,
-    marker,
-    num_ids
-};
+enum Tile_ID { out_of_bounds = -1, empty = 0, wall, marker, num_ids };
 
-enum Collision_Type {
-    none = 0,
-    full
-};
+enum Collision_Type { none = 0, full };
 
 // Tile map system
 class System_Tilemap : public System {
@@ -85,17 +72,12 @@ public:
     void render();
 
     // General collision detection, returns new rectangle position and a collision flag
-    std::pair<Vector2, bool> get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func);
+    std::pair<Vector2, bool> get_collision(Rectangle rectangle,
+                                           const std::function<Collision_Type(Tile_ID)> &collision_id_func);
 
-    int get_width() const {
-        return map_width;
-    }
+    int get_width() const { return map_width; }
 
-    int get_height() const {
-        return map_height;
-    }
+    int get_height() const { return map_height; }
 
-    int get_total_points() const {
-        return total_points;
-    }
+    int get_total_points() const { return total_points; }
 };

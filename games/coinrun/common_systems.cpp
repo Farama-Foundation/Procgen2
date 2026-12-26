@@ -21,8 +21,8 @@ void System_Sprite_Render::update(float dt) {
             animation.t += dt;
 
             int frames_advance = animation.t * animation.rate;
-            animation.t -= frames_advance / animation.rate; 
-                
+            animation.t -= frames_advance / animation.rate;
+
             animation.frame_index = (animation.frame_index + frames_advance) % animation.frames.size();
 
             sprite.texture = animation.frames[animation.frame_index];
@@ -31,11 +31,12 @@ void System_Sprite_Render::update(float dt) {
         render_entities[index] = std::make_pair(sprite.z, e);
         index++;
     }
-    
+
     // Sort sprites
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -58,7 +59,10 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture,
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -74,23 +78,19 @@ void System_Mob_AI::update(float dt) {
         // Move
         transform.position.x += mob_ai.velocity_x * dt;
 
-        Rectangle wall_sensor{ transform.position.x - 0.5f, transform.position.y - 0.6f, 1.0f, 0.5f };
-        Rectangle floor_sensor{ transform.position.x - 0.5f, transform.position.y + 0.6f, 1.0f, 0.5f };
+        Rectangle wall_sensor{transform.position.x - 0.5f, transform.position.y - 0.6f, 1.0f, 0.5f};
+        Rectangle floor_sensor{transform.position.x - 0.5f, transform.position.y + 0.6f, 1.0f, 0.5f};
 
-        std::pair<Vector2, bool> wall_collision_data = tilemap->get_collision(wall_sensor, [](Tile_ID id) -> Collision_Type {
-            return (id == wall_mid || id == wall_top ? full : none);
-        });
+        std::pair<Vector2, bool> wall_collision_data = tilemap->get_collision(
+            wall_sensor, [](Tile_ID id) -> Collision_Type { return (id == wall_mid || id == wall_top ? full : none); });
 
-        std::pair<Vector2, bool> floor_collision_data = tilemap->get_collision(floor_sensor, [](Tile_ID id) -> Collision_Type {
-            return (id == empty ? full : none);
-        });
+        std::pair<Vector2, bool> floor_collision_data = tilemap->get_collision(
+            floor_sensor, [](Tile_ID id) -> Collision_Type { return (id == empty ? full : none); });
 
         float new_x = wall_collision_data.first.x + 0.5f;
 
         if (floor_collision_data.second)
             new_x = floor_collision_data.first.x + 0.5f;
-
-        float delta_x = new_x - transform.position.x;
 
         transform.position.x = new_x;
 
@@ -111,14 +111,19 @@ void System_Agent::init() {
     walk2_textures.resize(agent_themes.size());
 
     for (int i = 0; i < agent_themes.size(); i++) {
-        stand_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] + "_stand.png");
-        jump_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] + "_jump.png");
-        walk1_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] + "_walk1.png");
-        walk2_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] + "_walk2.png");
+        stand_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] +
+                               "_stand.png");
+        jump_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] +
+                              "_jump.png");
+        walk1_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] +
+                               "_walk1.png");
+        walk2_textures[i].load("assets/kenney/Players/128x256/" + agent_themes[i] + "/alien" + agent_themes[i] +
+                               "_walk2.png");
     }
 }
 
-std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal, int action) {
+std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard,
+                                           const std::shared_ptr<System_Goal> &goal, int action) {
     bool alive = true;
     bool achieved_goal = false;
 
@@ -145,7 +150,8 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
 
         const auto &collision = c.get_component<Component_Collision>(e);
 
-        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) - (agent.action == 0 || agent.action == 1 || agent.action == 2);
+        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) -
+                           (agent.action == 0 || agent.action == 1 || agent.action == 2);
         bool jump = (agent.action == 2 || agent.action == 5 || agent.action == 8);
         bool fallthrough = (agent.action == 0 || agent.action == 3 || agent.action == 6);
 
@@ -161,7 +167,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
             dynamics.velocity.y = -max_jump;
 
         dynamics.velocity.y += gravity * dt;
-        
+
         // Max fall speed is jump speed
         if (std::abs(dynamics.velocity.y) > max_jump)
             dynamics.velocity.y = (dynamics.velocity.y > 0.0f ? 1.0f : -1.0f) * max_jump;
@@ -171,14 +177,18 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         transform.position.y += dynamics.velocity.y * dt;
 
         // World space collision
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
+        Rectangle world_collision{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                                  collision.bounds.width, collision.bounds.height};
 
-        std::pair<Vector2, bool> collision_data = tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
-            return (id == wall_mid || id == wall_top ? full : (id == crate ? down_only : none));
-        }, fallthrough, dynamics.velocity.y * dt);
+        std::pair<Vector2, bool> collision_data = tilemap->get_collision(
+            world_collision,
+            [](Tile_ID id) -> Collision_Type {
+                return (id == wall_mid || id == wall_top ? full : (id == crate ? down_only : none));
+            },
+            fallthrough, dynamics.velocity.y* dt);
 
         // If was moved up, on ground
-        Vector2 delta_position{ collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y };
+        Vector2 delta_position{collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y};
 
         agent.on_ground = delta_position.y < 0.0f && collision_data.second;
 
@@ -192,7 +202,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
 
         if (delta_position.x != 0.0f)
             dynamics.velocity.x = 0.0f;
-        
+
         if (agent.on_ground)
             dynamics.velocity.y = 0.0f;
 
@@ -202,7 +212,9 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
             auto const &hazard_collision = c.get_component<Component_Collision>(h);
 
             // World space
-            Rectangle hazard_world_collision{ hazard_transform.position.x + hazard_collision.bounds.x, hazard_transform.position.y + hazard_collision.bounds.y, hazard_collision.bounds.width, hazard_collision.bounds.height };
+            Rectangle hazard_world_collision{hazard_transform.position.x + hazard_collision.bounds.x,
+                                             hazard_transform.position.y + hazard_collision.bounds.y,
+                                             hazard_collision.bounds.width, hazard_collision.bounds.height};
 
             if (check_collision(world_collision, hazard_world_collision)) {
                 alive = false;
@@ -212,9 +224,10 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         }
 
         // Lava
-        std::pair<Vector2, bool> lava_collision = tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
-            return (id == lava_mid || id == lava_top ? full : none);
-        });
+        std::pair<Vector2, bool> lava_collision =
+            tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
+                return (id == lava_mid || id == lava_top ? full : none);
+            });
 
         if (lava_collision.second)
             alive = false;
@@ -225,7 +238,9 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
             auto const &goal_collision = c.get_component<Component_Collision>(g);
 
             // World space
-            Rectangle goal_world_collision{ goal_transform.position.x + goal_collision.bounds.x, goal_transform.position.y + goal_collision.bounds.y, goal_collision.bounds.width, goal_collision.bounds.height };
+            Rectangle goal_world_collision{goal_transform.position.x + goal_collision.bounds.x,
+                                           goal_transform.position.y + goal_collision.bounds.y,
+                                           goal_collision.bounds.width, goal_collision.bounds.height};
 
             if (check_collision(world_collision, goal_world_collision)) {
                 achieved_goal = true;
@@ -264,22 +279,21 @@ void System_Agent::render(int theme) {
 
         if (std::abs(dynamics.velocity.x) < 0.01f && agent.on_ground)
             texture = &stand_textures[theme];
-        else if (!agent.on_ground) 
+        else if (!agent.on_ground)
             texture = &jump_textures[theme];
         else if (agent.t > 0.5f)
             texture = &walk2_textures[theme];
         else
             texture = &walk1_textures[theme];
 
-        Vector2 position{ transform.position.x - 0.5f, transform.position.y - 2.0f };
+        Vector2 position{transform.position.x - 0.5f, transform.position.y - 2.0f};
 
-        gr.render_texture(texture, Vector2{ position.x * unit_to_pixels, position.y * unit_to_pixels }, unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
+        gr.render_texture(texture, Vector2{position.x * unit_to_pixels, position.y * unit_to_pixels},
+                          unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
     }
 }
 
-void System_Particles::init() {
-    particle_texture.load("assets/misc_assets/iconCircle_white.png");
-}
+void System_Particles::init() { particle_texture.load("assets/misc_assets/iconCircle_white.png"); }
 
 void System_Particles::update(float dt) {
     for (auto const &e : entities) {
@@ -287,7 +301,7 @@ void System_Particles::update(float dt) {
         auto &particles = c.get_component<Component_Particles>(e);
 
         int dead_index = -1;
-    
+
         for (int i = 0; i < particles.particles.size(); i++) {
             Particle &p = particles.particles[i];
 
@@ -326,13 +340,16 @@ void System_Particles::render() {
                 continue;
 
             float life_ratio = (particles.lifespan - p.life) / particles.lifespan;
-            
+
             float alpha = base_alpha * (1.0f - life_ratio);
             float scale = base_scale * (0.4f * life_ratio + 0.6f);
             float offset_y = -life_ratio * 0.17f;
 
-            gr.render_texture(&particle_texture, Vector2{ p.position.x * unit_to_pixels - 0.5f * particle_texture.width * scale, (p.position.y + offset_y) * unit_to_pixels - 0.5f * particle_texture.height * scale }, scale * unit_to_pixels / particle_texture.width, alpha);
+            gr.render_texture(
+                &particle_texture,
+                Vector2{p.position.x * unit_to_pixels - 0.5f * particle_texture.width * scale,
+                        (p.position.y + offset_y) * unit_to_pixels - 0.5f * particle_texture.height * scale},
+                scale * unit_to_pixels / particle_texture.width, alpha);
         }
     }
 }
-

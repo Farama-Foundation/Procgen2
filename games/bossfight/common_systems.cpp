@@ -15,11 +15,12 @@ void System_Sprite_Render::update(float dt) {
         render_entities[index] = std::make_pair(sprite.z, e);
         index++;
     }
-    
+
     // Sort sprites
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -42,7 +43,10 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x, sprite.flip_y);
+        gr.render_texture(sprite.texture,
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x, sprite.flip_y);
     }
 }
 
@@ -77,7 +81,7 @@ void System_Mob_AI::fire(const Vector2 &pos, float rotation, float speed) {
         Bullet &bullet = bullets[next_bullet];
 
         bullet.rotation = rotation;
-        bullet.vel = { std::cos(rotation) * speed, -std::sin(rotation) * speed };
+        bullet.vel = {std::cos(rotation) * speed, -std::sin(rotation) * speed};
         bullet.pos = pos;
         bullet.frame = 0.0f; // First frame (bullet)
 
@@ -113,8 +117,7 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
 
         break;
     }
-    case 0:
-    {
+    case 0: {
         if (timer >= 8.0f) {
             timer = 0.0f;
 
@@ -123,19 +126,17 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
 
                 fire(pos, rotation, bullet_speed);
             }
-        }
-        else
+        } else
             timer += dt;
 
         break;
     }
-    case 1:
-    {
+    case 1: {
         if (timer >= 5.0f) {
             timer = 0.0f;
 
             int k = timer / 5.0f;
-            
+
             k = abs(8 - (k % 16));
 
             for (int i = 0; i < 4; i++) {
@@ -143,14 +144,12 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
 
                 fire(pos, rotation, bullet_speed);
             }
-        }
-        else
+        } else
             timer += dt;
 
         break;
     }
-    case 2:
-    {
+    case 2: {
         if (timer >= 10.0f) {
             timer = 0.0f;
 
@@ -163,8 +162,7 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
 
                 fire(pos, rotation, bullet_speed);
             }
-        }
-        else
+        } else
             timer += dt;
 
         break;
@@ -176,10 +174,12 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
             std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
 
             fire(pos, M_PI * (1.0f + dist01(rng)), bullet_speed);
-        }
-        else
+        } else
             timer += dt;
 
+        break;
+    default:
+        assert(false && "Unknown boss attack pattern");
         break;
     }
 }
@@ -190,16 +190,16 @@ void System_Mob_AI::show_damage(const Vector2 &pos, float dt, std::mt19937 &rng)
 
         std::uniform_real_distribution<float> damage_dist(-0.5f, 0.5f);
 
-        explode(Vector2{ damage_dist(rng) + pos.x, damage_dist(rng) + pos.y });
-    }
-    else
+        explode(Vector2{damage_dist(rng) + pos.x, damage_dist(rng) + pos.y});
+    } else
         explosion_timer += dt;
 }
 
 bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazard, std::mt19937 &rng) {
     std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
 
-    const float shielded_phase_time = 180.0f + dist01(rng) * (config.mode == hard_mode ? 80.0f : 30.0f); // Time to stay in a shielded phase
+    const float shielded_phase_time =
+        180.0f + dist01(rng) * (config.mode == hard_mode ? 80.0f : 30.0f); // Time to stay in a shielded phase
     const float unshielded_phase_time = 300.0f; // Next phase triggered by hit by player mostly
     const float attack_time = 8.0f;
     const int num_weapons = 4;
@@ -219,20 +219,23 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
     const Component_Transform &agent_transform = c.get_component<Component_Transform>(e_agent);
     const Component_Collision &agent_collision = c.get_component<Component_Collision>(e_agent);
 
-    Rectangle agent_rect{ agent_transform.position.x + agent_collision.bounds.x, agent_transform.position.y + agent_collision.bounds.y, agent_collision.bounds.width, agent_collision.bounds.height };
+    Rectangle agent_rect{agent_transform.position.x + agent_collision.bounds.x,
+                         agent_transform.position.y + agent_collision.bounds.y, agent_collision.bounds.width,
+                         agent_collision.bounds.height};
 
     assert(entities.size() == 1); // Only 1 boss
 
     // Screen rectangle
-    Rectangle screen_rect{ -gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f, -gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f,
-        gr.camera_size.x / gr.camera_scale * pixels_to_unit, gr.camera_size.y / gr.camera_scale * pixels_to_unit };
+    Rectangle screen_rect{-gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f,
+                          -gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f,
+                          gr.camera_size.x / gr.camera_scale * pixels_to_unit,
+                          gr.camera_size.y / gr.camera_scale * pixels_to_unit};
 
     // For all entities (only 1, the boss)
     for (auto const &e : entities) {
         auto &mob_ai = c.get_component<Component_Mob_AI>(e);
         auto &transform = c.get_component<Component_Transform>(e);
         auto &dynamics = c.get_component<Component_Dynamics>(e);
-        auto &collision = c.get_component<Component_Collision>(e);
 
         if (mob_ai.phase_timer == 0.0f) { // Phase start, set some values
             std::uniform_int_distribution<int> weapon_dist(0, num_weapons - 1);
@@ -248,21 +251,18 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
                 mob_ai.phase_timer = 0.0f;
 
                 mob_ai.phase_index++;
-            }
-            else
+            } else
                 mob_ai.phase_timer += dt;
 
             // Spawn bullets
             fire_pattern(transform.position, mob_ai.weapon_index, mob_ai.attack_timer, dt, rng);
-        }
-        else { // Unshielded phase
+        } else { // Unshielded phase
             if (mob_ai.phase_timer >= unshielded_phase_time) {
                 // Next phase
                 mob_ai.phase_timer = 0.0f;
 
                 mob_ai.phase_index++;
-            }
-            else
+            } else
                 mob_ai.phase_timer += dt;
 
             fire_pattern(transform.position, -1, mob_ai.attack_timer, dt, rng); // Passive attack (index -1)
@@ -270,14 +270,13 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
             // If HP depleted, show some explosions
             if (mob_ai.hp == 0) {
                 show_damage(transform.position, dt, rng);
-                
+
                 if (damage_timer >= damage_time) { // If done showing damage, go to next phase
                     damage_timer = 0.0f;
 
                     mob_ai.phase_index++;
                     mob_ai.hp = boss_hp; // Reset HP
-                }
-                else
+                } else
                     damage_timer += dt;
             }
         }
@@ -286,19 +285,16 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
         if (move_timer >= move_time) {
             move_timer = 0.0f;
 
-            Vector2 target_pos{ (dist01(rng) * 2.0f - 1.0f) * 0.5f * screen_rect.width * 0.7f, ((dist01(rng) * 2.0f - 1.0f) * 0.5f - 0.3f) * screen_rect.height * 0.5f };
+            Vector2 target_pos{(dist01(rng) * 2.0f - 1.0f) * 0.5f * screen_rect.width * 0.7f,
+                               ((dist01(rng) * 2.0f - 1.0f) * 0.5f - 0.3f) * screen_rect.height * 0.5f};
 
             dynamics.velocity.x = (target_pos.x - transform.position.x) / move_time;
             dynamics.velocity.y = (target_pos.y - transform.position.y) / move_time;
-        }
-        else
+        } else
             move_timer += dt;
 
         transform.position.x += dynamics.velocity.x * dt;
         transform.position.y += dynamics.velocity.y * dt;
-
-        // World space collision
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
 
         // Control bullets
         for (int i = 0; i < num_bullets; i++) {
@@ -310,18 +306,17 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
                 continue;
 
             if (bullet.frame == 0.0f) {
-                Rectangle world_collision{ bullet.pos.x - 0.01f, bullet.pos.y - 0.01f, 0.02f, 0.02f };
+                Rectangle world_collision{bullet.pos.x - 0.01f, bullet.pos.y - 0.01f, 0.02f, 0.02f};
 
                 if (!check_collision(world_collision, screen_rect)) {
                     // Remove by setting to completed animation
-                    bullet.vel = { 0.0f, 0.0f };
+                    bullet.vel = {0.0f, 0.0f};
                     bullet.frame = 5.0f;
-                }
-                else {
+                } else {
                     // If collide with agent
                     if (check_collision(world_collision, agent_rect)) {
                         // Set velocity to 0 and animate
-                        bullet.vel = { 0.0f, 0.0f };
+                        bullet.vel = {0.0f, 0.0f};
                         bullet.frame = 1.0f;
 
                         agent->alive = false;
@@ -334,15 +329,17 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
                             continue;
 
                         const Component_Hazard &hazard = c.get_component<Component_Hazard>(h);
-                        
+
                         const Component_Transform &hazard_transform = c.get_component<Component_Transform>(h);
                         const Component_Collision &hazard_collision = c.get_component<Component_Collision>(h);
 
-                        Rectangle hazard_rect{ hazard_transform.position.x + hazard_collision.bounds.x, hazard_transform.position.y + hazard_collision.bounds.y, hazard_collision.bounds.width, hazard_collision.bounds.height };
+                        Rectangle hazard_rect{hazard_transform.position.x + hazard_collision.bounds.x,
+                                              hazard_transform.position.y + hazard_collision.bounds.y,
+                                              hazard_collision.bounds.width, hazard_collision.bounds.height};
 
                         if (check_collision(world_collision, hazard_rect)) {
                             // Set velocity to 0 and animate
-                            bullet.vel = { 0.0f, 0.0f };
+                            bullet.vel = {0.0f, 0.0f};
                             bullet.frame = 1.0f;
 
                             break;
@@ -359,8 +356,7 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
                 // Destroy
                 num_bullets--;
                 bullet.frame = -1.0f;
-            }
-            else if (bullet.frame >= 1.0f)
+            } else if (bullet.frame >= 1.0f)
                 bullet.frame += explosion_rate * dt;
         }
 
@@ -377,8 +373,7 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
                 // Destroy
                 num_explosions--;
                 explosion.frame = -1.0f;
-            }
-            else if (explosion.frame >= 0.0f)
+            } else if (explosion.frame >= 0.0f)
                 explosion.frame += explosion_rate * dt;
         }
 
@@ -415,20 +410,31 @@ void System_Mob_AI::render() {
 
             const float size = 0.1f;
 
-            gr.render_texture_rotated(texture, { bullet.pos.x * unit_to_pixels - size * texture->width * 0.5f, bullet.pos.y * unit_to_pixels - size * texture->height * 0.5f }, bullet.rotation + M_PI * 0.5f, size);
+            gr.render_texture_rotated(texture,
+                                      {bullet.pos.x * unit_to_pixels - size * texture->width * 0.5f,
+                                       bullet.pos.y * unit_to_pixels - size * texture->height * 0.5f},
+                                      bullet.rotation + M_PI * 0.5f, size);
         }
 
         {
             const float size = 0.25f;
 
-            gr.render_texture(&ship_textures[current_ship_texture_index], { transform.position.x * unit_to_pixels - size * ship_textures[current_ship_texture_index].width * 0.5f, transform.position.y * unit_to_pixels - size * ship_textures[current_ship_texture_index].height * 0.5f }, size);
+            gr.render_texture(
+                &ship_textures[current_ship_texture_index],
+                {transform.position.x * unit_to_pixels - size * ship_textures[current_ship_texture_index].width * 0.5f,
+                 transform.position.y * unit_to_pixels -
+                     size * ship_textures[current_ship_texture_index].height * 0.5f},
+                size);
         }
 
         // Render shield if in a shield phase
         if (mob_ai.phase_index % 2 == 0) {
             const float size = 0.25f;
 
-            gr.render_texture(&shield_texture, { transform.position.x * unit_to_pixels - size * shield_texture.width * 0.5f, transform.position.y * unit_to_pixels - size * shield_texture.height * 0.5f }, size, 0.7f); // Some transparency
+            gr.render_texture(&shield_texture,
+                              {transform.position.x * unit_to_pixels - size * shield_texture.width * 0.5f,
+                               transform.position.y * unit_to_pixels - size * shield_texture.height * 0.5f},
+                              size, 0.7f); // Some transparency
         }
 
         // Render explosions
@@ -444,7 +450,10 @@ void System_Mob_AI::render() {
 
             const float size = 0.3f;
 
-            gr.render_texture(texture, { explosion.pos.x * unit_to_pixels - size * texture->width * 0.5f, explosion.pos.y * unit_to_pixels - size * texture->height * 0.5f }, size);
+            gr.render_texture(texture,
+                              {explosion.pos.x * unit_to_pixels - size * texture->width * 0.5f,
+                               explosion.pos.y * unit_to_pixels - size * texture->height * 0.5f},
+                              size);
         }
     }
 }
@@ -510,8 +519,10 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
     assert(entities.size() == 1); // Only one player
 
     // Screen rectangle
-    Rectangle screen_rect{ -gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f, -gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f,
-        gr.camera_size.x / gr.camera_scale * pixels_to_unit, gr.camera_size.y / gr.camera_scale * pixels_to_unit };
+    Rectangle screen_rect{-gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f,
+                          -gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f,
+                          gr.camera_size.x / gr.camera_scale * pixels_to_unit,
+                          gr.camera_size.y / gr.camera_scale * pixels_to_unit};
 
     for (auto const &e : entities) {
         auto &agent = c.get_component<Component_Agent>(e);
@@ -524,8 +535,10 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
 
         const auto &collision = c.get_component<Component_Collision>(e);
 
-        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) - (agent.action == 0 || agent.action == 1 || agent.action == 2);
-        float movement_y =  (agent.action == 2 || agent.action == 5 || agent.action == 8) - (agent.action == 0 || agent.action == 3 || agent.action == 6);
+        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) -
+                           (agent.action == 0 || agent.action == 1 || agent.action == 2);
+        float movement_y = (agent.action == 2 || agent.action == 5 || agent.action == 8) -
+                           (agent.action == 0 || agent.action == 3 || agent.action == 6);
         bool fire = agent.action == 9;
 
         // Move
@@ -536,14 +549,14 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
         transform.position.y += dynamics.velocity.y * dt;
 
         // World space collision
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
+        Rectangle world_collision{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                                  collision.bounds.width, collision.bounds.height};
 
         // Collide with screen edges
         if (world_collision.x < screen_rect.x) {
             transform.position.x += screen_rect.x - world_collision.x;
             dynamics.velocity.x = 0.0f;
-        }
-        else if (world_collision.x + world_collision.width > screen_rect.x + screen_rect.width) {
+        } else if (world_collision.x + world_collision.width > screen_rect.x + screen_rect.width) {
             transform.position.x += screen_rect.x + screen_rect.width - (world_collision.x + world_collision.width);
             dynamics.velocity.x = 0.0f;
         }
@@ -551,14 +564,15 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
         if (world_collision.y < screen_rect.y) {
             transform.position.y += screen_rect.y - world_collision.y;
             dynamics.velocity.y = 0.0f;
-        }
-        else if (world_collision.y + world_collision.height > screen_rect.y + screen_rect.height) {
+        } else if (world_collision.y + world_collision.height > screen_rect.y + screen_rect.height) {
             transform.position.y += screen_rect.y + screen_rect.height - (world_collision.y + world_collision.height);
             dynamics.velocity.y = 0.0f;
         }
 
         // Reset collision to updated collision
-        world_collision = Rectangle{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
+        world_collision =
+            Rectangle{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                      collision.bounds.width, collision.bounds.height};
 
         if (fire) {
             if (bullet_timer == 0.0f && num_bullets < bullets.size()) {
@@ -567,7 +581,7 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
                 Bullet &bullet = bullets[next_bullet];
 
                 bullet.rotation = transform.rotation;
-                bullet.vel = { 0.0f, -bullet_speed };
+                bullet.vel = {0.0f, -bullet_speed};
                 bullet.pos = transform.position;
                 bullet.frame = 0.0f; // First frame (bullet)
                 bullet.bouncing = false;
@@ -575,8 +589,7 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
 
                 next_bullet = (next_bullet + 1) % bullets.size();
                 num_bullets++;
-            }
-            else
+            } else
                 bullet_timer = std::max(0.0f, bullet_timer - dt);
         }
 
@@ -586,7 +599,9 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
             auto const &hazard_collision = c.get_component<Component_Collision>(h);
 
             // World space
-            Rectangle hazard_world_collision{ hazard_transform.position.x + hazard_collision.bounds.x, hazard_transform.position.y + hazard_collision.bounds.y, hazard_collision.bounds.width, hazard_collision.bounds.height };
+            Rectangle hazard_world_collision{hazard_transform.position.x + hazard_collision.bounds.x,
+                                             hazard_transform.position.y + hazard_collision.bounds.y,
+                                             hazard_collision.bounds.width, hazard_collision.bounds.height};
 
             if (check_collision(world_collision, hazard_world_collision)) {
                 alive = false;
@@ -605,22 +620,23 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
                 continue;
 
             if (bullet.frame == 0.0f) {
-                Rectangle world_collision{ bullet.pos.x - 0.01f, bullet.pos.y - 0.01f, 0.02f, 0.02f };
+                Rectangle world_collision{bullet.pos.x - 0.01f, bullet.pos.y - 0.01f, 0.02f, 0.02f};
 
                 if (!check_collision(world_collision, screen_rect)) {
                     // Remove by setting to completed animation
-                    bullet.vel = { 0.0f, 0.0f };
+                    bullet.vel = {0.0f, 0.0f};
                     bullet.frame = 5.0f;
-                }
-                else {
+                } else {
                     // If collide with hazard
                     for (Entity h : hazard->get_entities()) {
                         const Component_Hazard &hazard = c.get_component<Component_Hazard>(h);
-                        
+
                         const Component_Transform &hazard_transform = c.get_component<Component_Transform>(h);
                         const Component_Collision &hazard_collision = c.get_component<Component_Collision>(h);
 
-                        Rectangle hazard_rect{ hazard_transform.position.x + hazard_collision.bounds.x, hazard_transform.position.y + hazard_collision.bounds.y, hazard_collision.bounds.width, hazard_collision.bounds.height };
+                        Rectangle hazard_rect{hazard_transform.position.x + hazard_collision.bounds.x,
+                                              hazard_transform.position.y + hazard_collision.bounds.y,
+                                              hazard_collision.bounds.width, hazard_collision.bounds.height};
 
                         if (check_collision(world_collision, hazard_rect)) {
                             if (h == boss) {
@@ -628,23 +644,21 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard
                                     // Set velocity to 0 and bounce
                                     std::uniform_real_distribution<float> bounce_dist(-1.0f, 1.0f);
 
-                                    bullet.vel = { bounce_dist(rng) * bullet_bounce_speed, bullet_bounce_speed };
+                                    bullet.vel = {bounce_dist(rng) * bullet_bounce_speed, bullet_bounce_speed};
 
                                     bullet.bounce_timer = bounce_time;
                                     bullet.bouncing = true;
-                                }
-                                else {
+                                } else {
                                     // Set velocity to 0 and animate
-                                    bullet.vel = { 0.0f, 0.0f };
+                                    bullet.vel = {0.0f, 0.0f};
                                     bullet.frame = 1.0f;
 
                                     if (boss_mob_ai.hp > 0)
                                         boss_mob_ai.hp--;
                                 }
-                            }
-                            else {
+                            } else {
                                 // Set velocity to 0 and animate
-                                bullet.vel = { 0.0f, 0.0f };
+                                bullet.vel = {0.0f, 0.0f};
                                 bullet.frame = 1.0f;
                             }
 
@@ -708,14 +722,22 @@ void System_Agent::render() {
 
             const float size = 0.05f;
 
-            gr.render_texture(texture, { bullet.pos.x * unit_to_pixels - size * texture->width * 0.5f, bullet.pos.y * unit_to_pixels - size * texture->height * 0.5f }, size);
+            gr.render_texture(texture,
+                              {bullet.pos.x * unit_to_pixels - size * texture->width * 0.5f,
+                               bullet.pos.y * unit_to_pixels - size * texture->height * 0.5f},
+                              size);
         }
 
         // Render ship
         {
             const float size = 0.05f;
 
-            gr.render_texture(&ship_textures[current_ship_texture_index], { transform.position.x * unit_to_pixels - size * ship_textures[current_ship_texture_index].width * 0.5f, transform.position.y * unit_to_pixels - size * ship_textures[current_ship_texture_index].height * 0.5f }, size);
+            gr.render_texture(
+                &ship_textures[current_ship_texture_index],
+                {transform.position.x * unit_to_pixels - size * ship_textures[current_ship_texture_index].width * 0.5f,
+                 transform.position.y * unit_to_pixels -
+                     size * ship_textures[current_ship_texture_index].height * 0.5f},
+                size);
         }
     }
 }
