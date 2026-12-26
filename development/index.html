@@ -1,21 +1,96 @@
 <!doctype html>
 <html class="no-js" lang="en" data-content_root="../">
   <head><meta charset="utf-8"/>
+    
+      <script>
+  (() => {
+    const measurementId = "G-72NR1FH37T";
+    const storageKey = "acceptedCookieAlert";
+    let enabled = false;
+
+    const enableAnalytics = () => {
+      if (enabled) return;
+      enabled = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      // Queue configuration before loading Google's async script, so it cannot
+      // observe an unconfigured tag. Nothing is sent before the visitor allows it.
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId);
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+      document.head.appendChild(script);
+    };
+
+    let consent = null;
+    try {
+      consent = localStorage.getItem(storageKey);
+    } catch (_) {
+      // When storage is blocked, require a choice for each page visit.
+    }
+    if (consent === "true") {
+      enableAnalytics();
+      return;
+    }
+    if (consent === "false") return;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxElem = document.createElement("div");
+      boxElem.classList.add("cookie-alert");
+      const containerElem = document.createElement("div");
+      containerElem.classList.add("cookie-alert__container");
+      const textElem = document.createElement("p");
+      textElem.innerHTML = 'This page uses <a href="https://analytics.google.com/">Google Analytics</a> to collect statistics.';
+      containerElem.appendChild(textElem);
+
+      const choose = (allowed) => {
+        try {
+          localStorage.setItem(storageKey, String(allowed));
+        } catch (_) {
+          // Still honor the choice on this page if it cannot be persisted.
+        }
+        boxElem.remove();
+        if (allowed) enableAnalytics();
+      };
+      const declineBtn = Object.assign(document.createElement("button"), {
+        innerText: "Deny",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__decline",
+        type: "button",
+      });
+      declineBtn.addEventListener("click", () => choose(false));
+      const acceptBtn = Object.assign(document.createElement("button"), {
+        innerText: "Allow",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__accept",
+        type: "button",
+      });
+      acceptBtn.addEventListener("click", () => choose(true));
+      containerElem.appendChild(declineBtn);
+      containerElem.appendChild(acceptBtn);
+      boxElem.appendChild(containerElem);
+      document.body.appendChild(boxElem);
+    }, { once: true });
+  })();
+</script>
+    
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Procgen2 is a community rewrite of OpenAI's Procgen benchmark: procedurally generated game environments for reinforcement learning.">
     <meta property="og:title" content="Procgen2 Documentation" />
     <meta property="og:type" content="website" />
     <meta property="og:description" content="Procgen2 is a community rewrite of OpenAI's Procgen benchmark: procedurally generated game environments for reinforcement learning." />
-    <meta property="og:url" content="https://procgen2.farama.org/development.html" /><meta property="og:image" content="https://procgen2.farama.org/_static/img/procgen2-text.png" /><meta name="twitter:card" content="summary_large_image"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex/" /><link rel="search" title="Search" href="../search/" /><link rel="prev" title="Citation" href="../" />
-        <link rel="canonical" href="https://procgen2.farama.org/development.html" />
+    <meta property="og:url" content="https://procgen2.farama.org/development/" /><meta property="og:image" content="https://procgen2.farama.org/_static/img/procgen2-text.png" /><meta name="twitter:card" content="summary_large_image"><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- Generated with Sphinx 7.4.7 and Celshast 0.0.1 -->
+<link rel="alternate" type="text/markdown" href="../development.md" /><link rel="index" title="Index" href="../genindex/" /><link rel="search" title="Search" href="../search/" /><link rel="prev" title="Citation" href="../" />
+        <link rel="canonical" href="https://procgen2.farama.org/development/" />
+
+    <link rel="shortcut icon" href="../_static/favicon.svg"/><!-- Generated with Sphinx 9.2.0 and Celshast 0.0.4 -->
         <title>Development - Procgen2 Documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="../_static/styles/celshast.css?v=9fbfb63d" />
-    <link rel="stylesheet" type="text/css" href="../_static/styles/celshast-extensions.css?v=42bfddca" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/celshast-extensions.css?v=229a3378" />
     
     
 
@@ -216,8 +291,9 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Development</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Procgen2">Github</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Procgen2">GitHub</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/docs/README.md">Contribute to the Docs</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://discord.gg/PfR7a79FpQ">Farama Discord</a></li>
 </ul>
 
 </div>
@@ -276,37 +352,188 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="development">
 <h1>Development<a class="headerlink" href="#development" title="Link to this heading">¶</a></h1>
-<p>This page covers building Procgen2 from source and where to find the guides for implementing games.</p>
-<section id="building-the-games">
-<h2>Building the games<a class="headerlink" href="#building-the-games" title="Link to this heading">¶</a></h2>
-<p>The games depend on <a class="reference external" href="https://www.libsdl.org/">SDL3</a> and the <a class="reference external" href="https://github.com/libsdl-org/SDL_image">SDL3_image</a> extension. On Linux, both are likely available from your package manager. The games are built with <a class="reference external" href="https://cmake.org/">CMake</a>.</p>
-<p>To build every game, run the following from the repository root:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>mkdir<span class="w"> </span>build
-<span class="nb">cd</span><span class="w"> </span>build
-cmake<span class="w"> </span>..
-cmake<span class="w"> </span>--build<span class="w"> </span>.
+<section id="installing-a-native-wheel">
+<h2>Installing a native wheel<a class="headerlink" href="#installing-a-native-wheel" title="Link to this heading">¶</a></h2>
+<p>Use Python 3.11 or newer. Download the artifact that matches your Python
+interpreter from <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml">the wheel workflow</a>.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Platform</p></th>
+<th class="head"><p>Architecture</p></th>
+<th class="head"><p>Artifact</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Linux</p></td>
+<td><p>x86-64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-ubuntu-latest</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Linux</p></td>
+<td><p>ARM64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-ubuntu-24.04-arm</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>macOS</p></td>
+<td><p>Apple silicon</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-macos-latest</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Windows</p></td>
+<td><p>x86-64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-windows-latest</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Windows</p></td>
+<td><p>ARM64</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wheel-windows-11-arm</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On Windows, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(sysconfig.get_platform())&quot;</span></code>.
+Choose x86-64 for <code class="docutils literal notranslate"><span class="pre">win-amd64</span></code> or ARM64 for <code class="docutils literal notranslate"><span class="pre">win-arm64</span></code>.</p>
+<p>Unzip it and pass the extracted <code class="docutils literal notranslate"><span class="pre">.whl</span></code> file to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span></code>. The
+wheel contains all games, their PNG assets and SDL libraries. It uses the
+C ABI, so all supported Python versions on a platform can use the same wheel.</p>
+</section>
+<section id="building-a-wheel-or-installing-from-source">
+<h2>Building a wheel or installing from source<a class="headerlink" href="#building-a-wheel-or-installing-from-source" title="Link to this heading">¶</a></h2>
+<p>Install a C and C++ toolchain (MSVC with C++20 on Windows or GCC/Clang with
+C++14 on Linux and macOS). Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> at the
+repository root to build and install the package. To keep the source archive
+and wheel for later use, run the following commands in a fresh checkout.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>build
+python<span class="w"> </span>-m<span class="w"> </span>build
 </pre></div>
 </div>
-<p>Each game is compiled to a shared library under <code class="docutils literal notranslate"><span class="pre">build/games/&lt;game&gt;/</span></code> (<code class="docutils literal notranslate"><span class="pre">.so</span></code> on Linux, <code class="docutils literal notranslate"><span class="pre">.dylib</span></code> on macOS, <code class="docutils literal notranslate"><span class="pre">.dll</span></code> on Windows).</p>
+<p>For desktop windows on Linux, install the X11 and Xext development headers
+before building (on Ubuntu, <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">libx11-dev</span> <span class="pre">libxext-dev</span></code>).
+Headless training and RGB recording work without a display server.</p>
+<p>The build backend uses CMake 3.24 or newer. It downloads SDL 3.4.22 and
+SDL_image 3.4.10 and checks their SHA-256 hashes before compiling them.
+For an offline build with the build tools installed, set <code class="docutils literal notranslate"><span class="pre">CMAKE_ARGS</span></code> to
+<code class="docutils literal notranslate"><span class="pre">-DFETCHCONTENT_SOURCE_DIR_SDL3=/path/to/SDL</span> <span class="pre">-DFETCHCONTENT_SOURCE_DIR_SDL3_IMAGE=/path/to/SDL_image</span></code>
+using the corresponding unpacked releases, then run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">build</span> <span class="pre">--no-isolation</span></code>.</p>
+<p>CI builds each platform wheel from the same source archive and runs the full
+suite in isolated environments. To check a local wheel, install it and
+<code class="docutils literal notranslate"><span class="pre">pytest</span></code> into a new virtual environment, leave the checkout and run
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-I</span> <span class="pre">-m</span> <span class="pre">pytest</span> <span class="pre">--import-mode=importlib</span> <span class="pre">/path/to/Procgen2/tests</span></code>.</p>
+</section>
+<section id="developing-individual-games">
+<h2>Developing individual games<a class="headerlink" href="#developing-individual-games" title="Link to this heading">¶</a></h2>
+<p>Use Python 3.11 or newer, a C++14 compiler, <a class="reference external" href="https://cmake.org/">CMake</a> 3.13 or newer,
+<a class="reference external" href="https://www.libsdl.org/">SDL3</a> and <a class="reference external" href="https://github.com/libsdl-org/SDL_image">SDL3_image</a>.
+CI builds the games on Linux (x86-64 and ARM64) and macOS (Apple silicon).</p>
+<ul class="simple">
+<li><p>On Ubuntu 26.04, install the build tools with <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">build-essential</span> <span class="pre">cmake</span> <span class="pre">libsdl3-dev</span> <span class="pre">libsdl3-image-dev</span></code>.</p></li>
+<li><p>On macOS with the command line tools installed, run <code class="docutils literal notranslate"><span class="pre">brew</span> <span class="pre">install</span> <span class="pre">cmake</span> <span class="pre">sdl3</span> <span class="pre">sdl3_image</span></code>.</p></li>
+</ul>
+<p>From the repository root, install the Python package in a virtual environment.
+The editable install brings in Gymnasium and NumPy 2.1 or newer. Build each
+native library under <code class="docutils literal notranslate"><span class="pre">games/&lt;game&gt;/build/</span></code> where its Gymnasium wrapper looks for it.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+<span class="k">for</span><span class="w"> </span>game<span class="w"> </span><span class="k">in</span><span class="w"> </span>games/*<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>cmake<span class="w"> </span>-S<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">"</span><span class="w"> </span>-B<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+<span class="w">    </span>cmake<span class="w"> </span>--build<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>--parallel<span class="w"> </span><span class="m">4</span>
+<span class="k">done</span>
+</pre></div>
+</div>
 </section>
 <section id="loading-a-game-from-python">
 <h2>Loading a game from Python<a class="headerlink" href="#loading-a-game-from-python" title="Link to this heading">¶</a></h2>
-<p>Compiled games are loaded from Python with <code class="docutils literal notranslate"><span class="pre">CEnv</span></code>, which exposes them as Gymnasium environments:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cenv.cenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">CEnv</span>
+<p>Importing <code class="docutils literal notranslate"><span class="pre">procgen2</span></code> registers all the games with Gymnasium. The wrappers
+locate textures relative to the installation, so you can start Python in
+any working directory. To test a wheel, leave the checkout first.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
 
-<span class="n">env</span> <span class="o">=</span> <span class="n">CEnv</span><span class="p">(</span><span class="s2">"build/games/caveflyer/libCaveFlyer.so"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"width"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">:</span> <span class="mi">512</span><span class="p">})</span>
-<span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">gym</span><span class="o">.</span><span class="n">registry</span> <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"procgen2/"</span><span class="p">)))</span>
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/CoinRun-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+    <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">screen</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"screen"</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">frame</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>See <code class="docutils literal notranslate"><span class="pre">interactive_viewer.py</span></code> in the repository root for a complete example that plays a game with the keyboard.</p>
+</section>
+<section id="displaying-and-recording-a-game">
+<h2>Displaying and recording a game<a class="headerlink" href="#displaying-and-recording-a-game" title="Link to this heading">¶</a></h2>
+<p>All games accept <code class="docutils literal notranslate"><span class="pre">render_mode=&quot;human&quot;</span></code> to open an SDL window. Run this on
+the main thread. The window updates on reset and each step at up to 15 frames
+per second. Calling <code class="docutils literal notranslate"><span class="pre">env.render()</span></code> in this mode returns <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
+
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/Maze-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+    <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">150</span><span class="p">):</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">terminated</span> <span class="ow">or</span> <span class="n">truncated</span><span class="p">:</span>
+            <span class="k">break</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">render_mode=&quot;rgb_array&quot;</span></code> to get a separate <code class="docutils literal notranslate"><span class="pre">uint8</span></code> array on each
+<code class="docutils literal notranslate"><span class="pre">env.render()</span></code> call. The default shape is <code class="docutils literal notranslate"><span class="pre">(512,</span> <span class="pre">512,</span> <span class="pre">3)</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">width</span></code> and
+<code class="docutils literal notranslate"><span class="pre">height</span></code> to <code class="docutils literal notranslate"><span class="pre">gym.make</span></code> to change the frame size. The 64 × 64 observation
+stays the same. The older <code class="docutils literal notranslate"><span class="pre">&quot;single_rgb_array&quot;</span></code> name remains an alias.
+Omit the mode for training without rendering. Calling <code class="docutils literal notranslate"><span class="pre">render()</span></code> without
+a mode raises a Gymnasium error.</p>
+<p>To save a clip, install MoviePy with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">moviepy</span></code> and
+wrap an RGB environment with Gymnasium’s <code class="docutils literal notranslate"><span class="pre">RecordVideo</span></code>. Closing the
+wrapper finishes writing the video.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/BigFish-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">wrappers</span><span class="o">.</span><span class="n">RecordVideo</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">video_folder</span><span class="o">=</span><span class="s2">"videos"</span><span class="p">)</span> <span class="k">as</span> <span class="n">recorder</span><span class="p">:</span>
+    <span class="n">recorder</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">150</span><span class="p">):</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">recorder</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">recorder</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">terminated</span> <span class="ow">or</span> <span class="n">truncated</span><span class="p">:</span>
+            <span class="k">break</span>
+</pre></div>
+</div>
 </section>
 <section id="cenv">
 <h2>CEnv<a class="headerlink" href="#cenv" title="Link to this heading">¶</a></h2>
-<p>CEnv is the interface that lets environments be implemented in a compiled language and called from Python. Any language that can produce a shared library using the C calling convention will work. See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/cenv/USAGE_GUIDE.md">CEnv usage guide</a> for the full interface.</p>
+<p>The Gymnasium wrappers load the native libraries through CEnv. The
+<a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/cenv/USAGE_GUIDE.md">CEnv usage guide</a>
+describes the C calling convention and the data exchanged with Python.</p>
+<p>For direct CEnv use, the top-level CMake project builds the games under
+<code class="docutils literal notranslate"><span class="pre">build/games/&lt;game&gt;/</span></code>. This is the layout used by <code class="docutils literal notranslate"><span class="pre">interactive_viewer.py</span></code> on
+Linux. It differs from the per-game layout used by <code class="docutils literal notranslate"><span class="pre">gym.make</span></code>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--parallel<span class="w"> </span><span class="m">4</span>
+</pre></div>
+</div>
 </section>
 <section id="implementing-a-game">
 <h2>Implementing a game<a class="headerlink" href="#implementing-a-game" title="Link to this heading">¶</a></h2>
-<p>New games should roughly mimic the structure and style of the Coinrun implementation, which uses an Entity Component System (ECS). See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md">development guide</a> for a walkthrough.</p>
+<p>New games should roughly mimic the structure and style of the CoinRun implementation, which uses an Entity Component System (ECS). See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md">development guide</a> for a walkthrough.</p>
+</section>
+<section id="running-the-ci-checks-locally">
+<h2>Running the CI checks locally<a class="headerlink" href="#running-the-ci-checks-locally" title="Link to this heading">¶</a></h2>
+<p>After building the games, use the same virtual environment and repository root.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'pytest&gt;=8'</span><span class="w"> </span>pyright<span class="w"> </span>pre-commit
+<span class="nv">SDL_VIDEO_DRIVER</span><span class="o">=</span>dummy<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest
+pyright
+pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
+</pre></div>
+</div>
+</section>
+<section id="reproducing-an-episode">
+<h2>Reproducing an episode<a class="headerlink" href="#reproducing-an-episode" title="Link to this heading">¶</a></h2>
+<p>Record the versioned environment ID, constructor options, reset seed and actions.
+Use the same Procgen2 revision, native build, platform and dependency versions.
+Call <code class="docutils literal notranslate"><span class="pre">env.reset(seed=42)</span></code> to seed level generation. If you sample actions, also
+call <code class="docutils literal notranslate"><span class="pre">env.action_space.seed(29)</span></code> before sampling. The action space has its own
+random number generator.</p>
+<p>The tests reconstruct each game and check for exact agreement on the initial
+observation and up to ten steps, including pixels, rewards and episode flags.
+Results can differ across platforms or library versions.</p>
+<p>The unwrapped Gymnasium environment uses <code class="docutils literal notranslate"><span class="pre">EzPickle</span></code> to save its constructor
+arguments. Loading it creates a fresh game. To resume an episode, reset with
+the original seed and replay the recorded actions. Only load trusted pickle
+data and use the same software versions and assets.</p>
 </section>
 </section>
 
@@ -316,13 +543,26 @@ cmake<span class="w"> </span>--build<span class="w"> </span>.
           
           <div class="related-pages">
             
-            
+            <a class="prev-page" href="../">
+              <svg class="furo-related-icon">
+                <use href="#svg-arrow-right"></use>
+              </svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Home</div>
+                
+              </div>
+            </a>
           </div>
           <div class="bottom-of-page">
             <div class="left-details">
               <div class="copyright">
                 Copyright &#169; 2026 Farama Foundation
               </div>
+              <script defer src="../_static/farama/copyright-year.js"></script>
               <!--
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -358,10 +598,15 @@ cmake<span class="w"> </span>--build<span class="w"> </span>.
             <div class="toc-tree">
               <ul>
 <li><a class="reference internal" href="#">Development</a><ul>
-<li><a class="reference internal" href="#building-the-games">Building the games</a></li>
+<li><a class="reference internal" href="#installing-a-native-wheel">Installing a native wheel</a></li>
+<li><a class="reference internal" href="#building-a-wheel-or-installing-from-source">Building a wheel or installing from source</a></li>
+<li><a class="reference internal" href="#developing-individual-games">Developing individual games</a></li>
 <li><a class="reference internal" href="#loading-a-game-from-python">Loading a game from Python</a></li>
+<li><a class="reference internal" href="#displaying-and-recording-a-game">Displaying and recording a game</a></li>
 <li><a class="reference internal" href="#cenv">CEnv</a></li>
 <li><a class="reference internal" href="#implementing-a-game">Implementing a game</a></li>
+<li><a class="reference internal" href="#running-the-ci-checks-locally">Running the CI checks locally</a></li>
+<li><a class="reference internal" href="#reproducing-an-episode">Reproducing an episode</a></li>
 </ul>
 </li>
 </ul>
@@ -393,240 +638,12 @@ cmake<span class="w"> </span>--build<span class="w"> </span>.
       document.getElementById("farama-close-menu").addEventListener("click", toggleMenu);
     </script>
 
-    
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6H9C8TWXZ8"></script>
-      <script>
-        const enableGtag = () => {
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-6H9C8TWXZ8');
-        }
-        (() => {
-            if (!localStorage.getItem("acceptedCookieAlert")) {
-                const boxElem = document.createElement("div");
-                boxElem.classList.add("cookie-alert");
-                const containerElem = document.createElement("div");
-                containerElem.classList.add("cookie-alert__container");
-                const textElem = document.createElement("p");
-                textElem.innerHTML = `This page uses <a href="https://analytics.google.com/">
-                                    Google Analytics</a> to collect statistics.`;
-                                    containerElem.appendChild(textElem);
-
-                const declineBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Deny",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__decline",
-                  }
-                );
-                declineBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", false);
-                  boxElem.remove();
-                });
-
-                const acceptBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Allow",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__accept",
-                  }
-                );
-                acceptBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", true);
-                  boxElem.remove();
-                  enableGtag();
-                });
-
-                containerElem.appendChild(declineBtn);
-                containerElem.appendChild(acceptBtn);
-                boxElem.appendChild(containerElem);
-                document.body.appendChild(boxElem);
-            } else if (localStorage.getItem("acceptedCookieAlert") === "true") {
-              enableGtag();
-            }
-        })()
-      </script>
-
     <script src="../_static/documentation_options.js?v=a5603611"></script>
-    <script src="../_static/doctools.js?v=9a2dae69"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-    <script src="../_static/scripts/celshast.js?v=a788a8c6"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/celshast.js?v=87571037"></script>
     
-    <script>
-
-      const createProjectsList = (projects, displayImages) => {
-        const ulElem = Object.assign(document.createElement('ul'),
-          {
-            className:'farama-header-menu-list',
-          }
-        )
-        for (let project of projects) {
-          const liElem = document.createElement("li");
-          const aElem = Object.assign(document.createElement("a"),
-            {
-              href: project.link
-            }
-          );
-          liElem.appendChild(aElem);
-          if (displayImages) {
-            const imgElem = Object.assign(document.createElement("img"),
-              {
-                src: project.image ? imagesBasepath + project.image : imagesBasepath + "/farama_black.svg",
-                alt: `${project.name} logo`,
-                className: "farama-black-logo-invert"
-              }
-            );
-            aElem.appendChild(imgElem);
-          }
-          aElem.appendChild(document.createTextNode(project.name));
-          ulElem.appendChild(liElem);
-        }
-        return ulElem;
-      }
-
-      // Create menu with Farama projects by using the API at farama.org/api/projects.json
-      const createCORSRequest = (method, url) => {
-        let xhr = new XMLHttpRequest();
-        xhr.responseType = 'json';
-
-        if ("withCredentials" in xhr) {
-          xhr.open(method, url, true);
-        } else if (typeof XDomainRequest != "undefined") {
-          // IE8 & IE9
-          xhr = new XDomainRequest();
-          xhr.open(method, url);
-        } else {
-          // CORS not supported.
-          xhr = null;
-        }
-        return xhr;
-      };
-
-      const url = 'https://farama.org/api/projects.json';
-      const imagesBasepath = "https://farama.org/assets/images"
-      const method = 'GET';
-      let xhr = createCORSRequest(method, url);
-
-      xhr.onload = () => {
-        const jsonResponse = xhr.response;
-        const sections = {
-          "Core Projects": [],
-          "Foundation": [
-            {
-              name: "About",
-              link: "https://farama.org/about"
-            },
-            {
-              name: "Standards",
-              link: "https://farama.org/project_standards",
-            },
-            {
-              name: "Donate",
-              link: "https://farama.org/donations"
-            }
-          ],
-          "Mature Projects": {
-            "Documentation": [],
-          },
-          "Incubating Projects": {
-            "Documentation": [],
-            "Repositories": [],
-          }
-        }
-
-        // Categorize projects
-        Object.keys(jsonResponse).forEach(key => {
-          projectJson = jsonResponse[key];
-          if (projectJson.website !== null) {
-            projectJson.link = projectJson.website;
-          } else {
-            projectJson.link = projectJson.github;
-          }
-          if (projectJson.type === "core") {
-            sections["Core Projects"].push(projectJson)
-          } else if (projectJson.type == "mature") {
-            if (projectJson.website !== null) {
-              sections["Mature Projects"]["Documentation"].push(projectJson)
-            }
-          } else {
-            if (projectJson.website !== null) {
-              sections["Incubating Projects"]["Documentation"].push(projectJson)
-            } else {
-              sections["Incubating Projects"]["Repositories"].push(projectJson)
-            }
-          }
-        })
-
-        const menuContainer = document.querySelector(".farama-header-menu__body");
-
-        const stackedColumnElem = Object.assign(
-          document.createElement('div'), {
-            style: 'display: flex; flex-direction: column;'
-          }
-        );
-        const stackedKeys = new Set(["Core Projects", "Foundation"]);
-
-        Object.keys(sections).forEach((key, i) => {
-          const sectionElem = Object.assign(
-            document.createElement('div'), {
-              className:'farama-header-menu__section',
-            }
-          )
-          sectionElem.appendChild(Object.assign(document.createElement('span'),
-            {
-              className:'farama-header-menu__section-title' ,
-              innerText: key
-            }
-          ))
-          // is not a list
-          if (sections[key].constructor !== Array) {
-            const subSections = sections[key];
-            const subSectionContainerElem = Object.assign(
-                document.createElement('div'), {
-                  className:'farama-header-menu__subsections-container',
-                  style: 'display: flex'
-                }
-            )
-            Object.keys(subSections).forEach((subKey, i) => {
-              const subSectionElem = Object.assign(
-                document.createElement('div'), {
-                  className:'farama-header-menu__subsection',
-                }
-              )
-              subSectionElem.appendChild(Object.assign(document.createElement('span'),
-                {
-                  className:'farama-header-menu__subsection-title' ,
-                  innerText: subKey
-                }
-              ))
-              const ulElem = createProjectsList(subSections[subKey], key !== 'Foundation');
-              subSectionElem.appendChild(ulElem);
-              subSectionContainerElem.appendChild(subSectionElem);
-            })
-            sectionElem.appendChild(subSectionContainerElem);
-          } else {
-            const projects = sections[key];
-            const ulElem = createProjectsList(projects, true);
-            sectionElem.appendChild(ulElem);
-          }
-          if (stackedKeys.has(key)) {
-            if (!stackedColumnElem.parentNode) {
-              menuContainer.appendChild(stackedColumnElem);
-            }
-            stackedColumnElem.appendChild(sectionElem);
-          } else {
-            menuContainer.appendChild(sectionElem);
-          }
-        });
-      }
-
-      xhr.onerror = function() {
-        console.error("Unable to load projects");
-      };
-
-      xhr.send();
-    </script>
+    <script defer src="https://farama.org/assets/docs/shared.js"></script>
 
     
     <script>
