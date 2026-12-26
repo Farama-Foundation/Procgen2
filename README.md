@@ -44,5 +44,5 @@ Use `sorted(key for key in gym.registry if key.startswith("procgen2/"))` after i
 
 The project began as a maintained fork of Procgen and grew into a rewrite to address memory leaks, performance, and maintainability. Early work is available in [Procgen-Staging](https://github.com/Farama-Foundation/Procgen-Staging).
 
-Procgen2 plans to give the evaluation environments from OpenAI’s Procgen contest their first formal release. The code is already available on OpenAI’s [contest-envs branch](https://github.com/openai/procgen/tree/contest-envs).
+Procgen2 also includes evaluation environments from OpenAI’s [contest-envs branch](https://github.com/openai/procgen/tree/contest-envs). Each port includes gameplay notes in its [game directory](games).
 

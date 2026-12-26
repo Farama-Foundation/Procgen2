@@ -88,6 +88,20 @@ def test_human_render(env_id, monkeypatch):
         assert viewer.render() is None
 
 
+def test_headless_game_survives_window_close(monkeypatch):
+    """Closing the final SDL window must leave earlier software renderers alive."""
+    monkeypatch.setenv("SDL_VIDEO_DRIVER", "dummy")
+    with gym.make("procgen2/Hovercraft-v0", render_mode="rgb_array") as env:
+        env.reset(seed=42)
+        before = env.render()
+        with gym.make("procgen2/Maze-v0", render_mode="human") as viewer:
+            viewer.reset(seed=42)
+        env.step({"action": np.array([5])})
+        assert not np.array_equal(env.render(), before)
+        env.reset(seed=42)
+        np.testing.assert_array_equal(env.render(), before)
+
+
 def test_render_without_mode():
     with gym.make("procgen2/CoinRun-v0") as env:
         env.reset(seed=42)

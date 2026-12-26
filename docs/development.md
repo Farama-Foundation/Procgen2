@@ -17,7 +17,7 @@ On Windows, run `python -c "import sysconfig; print(sysconfig.get_platform())"`.
 Choose x86-64 for `win-amd64` or ARM64 for `win-arm64`.
 
 Unzip it and pass the extracted `.whl` file to `python -m pip install`. The
-wheel contains all 16 games, their PNG assets and SDL libraries. It uses the
+wheel contains all games, their PNG assets and SDL libraries. It uses the
 C ABI, so all supported Python versions on a platform can use the same wheel.
 
 ## Building a wheel or installing from source
