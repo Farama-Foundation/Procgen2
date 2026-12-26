@@ -94,12 +94,17 @@ def test_headless_game_survives_window_close(monkeypatch):
     with gym.make("procgen2/Hovercraft-v0", render_mode="rgb_array") as env:
         env.reset(seed=42)
         before = env.render()
+        assert isinstance(before, np.ndarray)
         with gym.make("procgen2/Maze-v0", render_mode="human") as viewer:
             viewer.reset(seed=42)
         env.step({"action": np.array([5])})
-        assert not np.array_equal(env.render(), before)
+        after = env.render()
+        assert isinstance(after, np.ndarray)
+        assert not np.array_equal(after, before)
         env.reset(seed=42)
-        np.testing.assert_array_equal(env.render(), before)
+        restored = env.render()
+        assert isinstance(restored, np.ndarray)
+        np.testing.assert_array_equal(restored, before)
 
 
 def test_render_without_mode():
