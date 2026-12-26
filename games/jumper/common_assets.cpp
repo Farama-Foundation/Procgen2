@@ -17,11 +17,19 @@ void Asset_Texture::load(const std::string &name) {
 }
 
 Asset_Texture::~Asset_Texture() {
+    clear();
+}
+
+void Asset_Texture::clear() {
     if (window_texture != nullptr)
         SDL_DestroyTexture(window_texture);
 
     if (obs_texture != nullptr)
         SDL_DestroyTexture(obs_texture);
+
+    window_texture = nullptr;
+    obs_texture = nullptr;
+    width = height = 0;
 }
 
 Asset_Manager<Asset_Texture> manager_texture;
