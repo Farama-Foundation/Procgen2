@@ -20,9 +20,8 @@ class Caterpillar : public Game {
     Sprite spiders[2] = {"caterpillar/enemy-medium-0-0.png", "caterpillar/enemy-medium-0-1.png"};
     Sprite mushrooms[4] = {"caterpillar/power-up-0-0.png", "caterpillar/power-up-0-1.png",
                            "caterpillar/power-up-1-0.png", "caterpillar/power-up-1-1.png"};
-    Sprite explosions[5] = {"misc_assets/explosion1.png", "misc_assets/explosion2.png",
-                            "misc_assets/explosion3.png", "misc_assets/explosion4.png",
-                            "misc_assets/explosion5.png"};
+    Sprite explosions[5] = {"misc_assets/explosion1.png", "misc_assets/explosion2.png", "misc_assets/explosion3.png",
+                            "misc_assets/explosion4.png", "misc_assets/explosion5.png"};
 
     int dimension;
     float speed;
@@ -32,14 +31,10 @@ class Caterpillar : public Game {
     bool firing, spider_active;
     int last_fire, spider_birth, explosion_age;
 
-    bool blocked(int x, int y) const {
-        return Game::solid(x, y) || health[y * dimension + x] != 0;
-    }
+    bool blocked(int x, int y) const { return Game::solid(x, y) || health[y * dimension + x] != 0; }
 
     // Only the ship is confined to the bottom five rows.
-    bool solid(int x, int y) const override {
-        return y >= player_rows || blocked(x, y);
-    }
+    bool solid(int x, int y) const override { return y >= player_rows || blocked(x, y); }
 
     int random_direction() { return uniform() < 0.5f ? -1 : 1; }
 
@@ -88,8 +83,8 @@ class Caterpillar : public Game {
         spawn_segments();
     }
 
-    void move_segment(Segment& segment) {
-        Body& body = segment.body;
+    void move_segment(Segment &segment) {
+        Body &body = segment.body;
         body.advance();
         // Both speeds divide a tile exactly. Turn only at the center of a cell.
         const int x = int(body.x), y = int(body.y);
@@ -113,7 +108,7 @@ class Caterpillar : public Game {
         }
     }
 
-    void update_spider(Transition& result) {
+    void update_spider(Transition &result) {
         if (spider_active) {
             spider.advance();
             if (spider.outside(size)) {
@@ -134,8 +129,7 @@ class Caterpillar : public Game {
         if (!spider_active && uniform() < (easy ? 0.0f : 0.005f)) {
             const float y = random_index(player_rows) + 0.5f;
             const bool right = uniform() < 0.5f;
-            spider = {right ? size - 0.5f : 0.5f, y, 0.75f, 0.75f / spiders[0].aspect,
-                      right ? -0.1f : 0.1f, 0.1f};
+            spider = {right ? size - 0.5f : 0.5f, y, 0.75f, 0.75f / spiders[0].aspect, right ? -0.1f : 0.1f, 0.1f};
             spider_birth = tick;
             spider_active = true;
         }
@@ -154,9 +148,9 @@ class Caterpillar : public Game {
             laser.advance();
             firing = !laser.outside(size);
         }
-        update_and_discard(segments, [&](Segment& segment) {
+        update_and_discard(segments, [&](Segment &segment) {
             move_segment(segment);
-            const Body& body = segment.body;
+            const Body &body = segment.body;
             if (firing && laser.overlaps(body, -0.2f)) {
                 firing = false;
                 const int x = int(std::round(body.x - 0.5f));
@@ -185,7 +179,7 @@ class Caterpillar : public Game {
         return result;
     }
 
-    void draw(const Canvas& canvas) const override {
+    void draw(const Canvas &canvas) const override {
         canvas.background(desert, background_offset);
         for (int y = 0; y < dimension; ++y) {
             for (int x = 0; x < dimension; ++x) {
@@ -194,8 +188,8 @@ class Caterpillar : public Game {
                     canvas.draw(mushrooms[4 - hits], {x + 0.5f, y + 0.5f, 0.5f, 0.5f});
             }
         }
-        for (const auto& segment : segments) {
-            const Body& body = segment.body;
+        for (const auto &segment : segments) {
+            const Body &body = segment.body;
             canvas.draw(bugs[tick % 2], body, body.vy < 0 ? 0 : -segment.direction * pi / 2);
         }
         if (spider_active)

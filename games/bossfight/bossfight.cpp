@@ -41,7 +41,9 @@ std::mt19937 rng;
 static RenderTargets targets;
 
 const int sub_steps = 4; // Physics sub-steps
-float dt = 1.0f / sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
+float dt =
+    1.0f /
+    sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
 
 // Systems
 std::shared_ptr<System_Sprite_Render> sprite_render;
@@ -55,32 +57,25 @@ static void apply_distribution_mode() {
 }
 
 // Big list of different background images
-std::vector<std::string> background_names {
-    "assets/space_backgrounds/deep_space_01.png",
-    "assets/space_backgrounds/spacegen_01.png",
-    "assets/space_backgrounds/milky_way_01.png",
-    "assets/space_backgrounds/ez_space_lite_01.png",
-    "assets/space_backgrounds/meyespace_v1_01.png",
-    "assets/space_backgrounds/eye_nebula_01.png",
-    "assets/space_backgrounds/deep_sky_01.png",
-    "assets/space_backgrounds/space_nebula_01.png",
-    "assets/space_backgrounds/Background-1.png",
-    "assets/space_backgrounds/Background-2.png",
-    "assets/space_backgrounds/Background-3.png",
-    "assets/space_backgrounds/Background-4.png",
-    "assets/space_backgrounds/parallax-space-backgound.png"
-};
+std::vector<std::string> background_names{"assets/space_backgrounds/deep_space_01.png",
+                                          "assets/space_backgrounds/spacegen_01.png",
+                                          "assets/space_backgrounds/milky_way_01.png",
+                                          "assets/space_backgrounds/ez_space_lite_01.png",
+                                          "assets/space_backgrounds/meyespace_v1_01.png",
+                                          "assets/space_backgrounds/eye_nebula_01.png",
+                                          "assets/space_backgrounds/deep_sky_01.png",
+                                          "assets/space_backgrounds/space_nebula_01.png",
+                                          "assets/space_backgrounds/Background-1.png",
+                                          "assets/space_backgrounds/Background-2.png",
+                                          "assets/space_backgrounds/Background-3.png",
+                                          "assets/space_backgrounds/Background-4.png",
+                                          "assets/space_backgrounds/parallax-space-backgound.png"};
 
 std::vector<std::string> barrier_names = {
-    "assets/misc_assets/spaceMeteors_001.png",
-    "assets/misc_assets/spaceMeteors_002.png",
-    "assets/misc_assets/spaceMeteors_003.png",
-    "assets/misc_assets/spaceMeteors_004.png",
-    "assets/misc_assets/meteorGrey_big1.png",
-    "assets/misc_assets/meteorGrey_big2.png",
-    "assets/misc_assets/meteorGrey_big3.png",
-    "assets/misc_assets/meteorGrey_big4.png"
-};
+    "assets/misc_assets/spaceMeteors_001.png", "assets/misc_assets/spaceMeteors_002.png",
+    "assets/misc_assets/spaceMeteors_003.png", "assets/misc_assets/spaceMeteors_004.png",
+    "assets/misc_assets/meteorGrey_big1.png",  "assets/misc_assets/meteorGrey_big2.png",
+    "assets/misc_assets/meteorGrey_big3.png",  "assets/misc_assets/meteorGrey_big4.png"};
 
 std::vector<Asset_Texture> background_textures;
 std::vector<Asset_Texture> barrier_textures;
@@ -93,9 +88,7 @@ float current_background_offset_y = 0.0f;
 void render_game(bool is_obs);
 void reset();
 
-int32_t cenv_get_env_version() {
-    return version;
-}
+int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
@@ -116,21 +109,18 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             seed = options[i].value.i;
-        }
-        else if (name == "width") {
+        } else if (name == "width") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_width = options[i].value.i;
-        }
-        else if (name == "height") {
+        } else if (name == "height") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_height = options[i].value.i;
         }
     }
-    
-    if (!targets.open("BossFight", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+
+    if (!targets.open("BossFight", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -143,7 +133,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     make_data.observation_spaces[0].value_type = CENV_SPACE_TYPE_BOX;
     make_data.observation_spaces[0].value_buffer_size = 2; // Low and high
 
-    make_data.observation_spaces[0].value_buffer.f = (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
+    make_data.observation_spaces[0].value_buffer.f =
+        (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
 
     // Low and high
     make_data.observation_spaces[0].value_buffer.f[0] = 0.0f;
@@ -349,12 +340,14 @@ void render_game(bool is_obs) {
     int height = is_obs ? obs_height : window_height;
 
     gr.camera_scale = game_zoom * static_cast<float>(width) / static_cast<float>(obs_width);
-    gr.camera_size = Vector2{ static_cast<float>(width), static_cast<float>(height) };
+    gr.camera_size = Vector2{static_cast<float>(width), static_cast<float>(height)};
 
     // Draw background image
     Asset_Texture* background = &background_textures[current_background_index];
 
-    gr.render_texture(background, Vector2{ -gr.camera_size.x / gr.camera_scale * 0.5f, -gr.camera_size.y / gr.camera_scale * 0.5f }, 1.0f / background->height * gr.camera_size.y / gr.camera_scale);
+    gr.render_texture(background,
+                      Vector2{-gr.camera_size.x / gr.camera_scale * 0.5f, -gr.camera_size.y / gr.camera_scale * 0.5f},
+                      1.0f / background->height * gr.camera_size.y / gr.camera_scale);
 
     sprite_render->render(negative_z);
     mob_ai->render();
@@ -373,16 +366,19 @@ void reset() {
     // Spawn the player (agent)
     Entity player = c.create_entity();
 
-    c.add_component(player, Component_Transform{ .position = { spawn_dist(rng) * gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f, gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f } });
-    c.add_component(player, Component_Collision{ .bounds{ -0.15f, -0.1f, 0.3f, 0.2f } });
+    c.add_component(
+        player,
+        Component_Transform{.position = {spawn_dist(rng) * gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f,
+                                         gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f}});
+    c.add_component(player, Component_Collision{.bounds{-0.15f, -0.1f, 0.3f, 0.2f}});
     c.add_component(player, Component_Dynamics{});
     c.add_component(player, Component_Agent{});
-    
+
     // Spawn the boss (mob_ai)
     Entity boss = c.create_entity();
 
-    c.add_component(boss, Component_Transform{ .position = { 0.0f, 0.0f } });
-    c.add_component(boss, Component_Collision{ .bounds{ -0.6f, -0.4f, 1.2f, 0.8f } });
+    c.add_component(boss, Component_Transform{.position = {0.0f, 0.0f}});
+    c.add_component(boss, Component_Collision{.bounds{-0.6f, -0.4f, 1.2f, 0.8f}});
     c.add_component(boss, Component_Dynamics{});
     c.add_component(boss, Component_Hazard{});
     c.add_component(boss, Component_Mob_AI{});
@@ -397,10 +393,12 @@ void reset() {
     std::vector<Rectangle> barrier_collisions(num_barriers);
 
     for (int i = 0; i < num_barriers; i++) {
-        Vector2 position = { spawn_dist(rng) * gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f * 0.9f, gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f - barrier_pos_dist_y(rng) };
-        Rectangle collision = { -0.1f, -0.1f, 0.2f, 0.2f };
+        Vector2 position = {spawn_dist(rng) * gr.camera_size.x / gr.camera_scale * pixels_to_unit * 0.5f * 0.9f,
+                            gr.camera_size.y / gr.camera_scale * pixels_to_unit * 0.5f - barrier_pos_dist_y(rng)};
+        Rectangle collision = {-0.1f, -0.1f, 0.2f, 0.2f};
 
-        Rectangle world_collision = { position.x + collision.x, position.y + collision.y, collision.width, collision.height };
+        Rectangle world_collision = {position.x + collision.x, position.y + collision.y, collision.width,
+                                     collision.height};
 
         // Check existing barriers for collision
         bool collided = false;
@@ -416,15 +414,16 @@ void reset() {
         if (!collided) {
             Entity barrier = c.create_entity();
 
-            c.add_component(barrier, Component_Transform{ .position = position});
-            c.add_component(barrier, Component_Collision{ .bounds = collision });
+            c.add_component(barrier, Component_Transform{.position = position});
+            c.add_component(barrier, Component_Collision{.bounds = collision});
             c.add_component(barrier, Component_Hazard{});
-            c.add_component(barrier, Component_Sprite{ .position = Vector2{ -0.15f, -0.15f }, .scale = 0.3f, .texture = &barrier_textures[barrier_texture_dist(rng)] });
+            c.add_component(barrier, Component_Sprite{.position = Vector2{-0.15f, -0.15f},
+                                                      .scale = 0.3f,
+                                                      .texture = &barrier_textures[barrier_texture_dist(rng)]});
 
             barrier_collisions[i] = world_collision;
-        }
-        else
-            barrier_collisions[i] = { 0.0f, 0.0f, 0.0f, 0.0f }; // Some collision that won't trigger
+        } else
+            barrier_collisions[i] = {0.0f, 0.0f, 0.0f, 0.0f}; // Some collision that won't trigger
     }
 
     // Determine background (themeing)

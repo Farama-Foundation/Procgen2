@@ -55,8 +55,8 @@ int Maze_Generator::find_id_of_set(int cell) {
 void Maze_Generator::generate_maze(int maze_width, int maze_height, std::mt19937 &rng) {
     this->maze_width = maze_width;
     this->maze_height = maze_height;
-    array_width = maze_width + 2*maze_offset; // Padding
-    array_height = maze_height + 2*maze_offset; // Padding
+    array_width = maze_width + 2 * maze_offset;   // Padding
+    array_height = maze_height + 2 * maze_offset; // Padding
 
     const auto cell_count = static_cast<std::size_t>(array_width) * array_height;
     cell_sets_ranks.resize(cell_count);
@@ -90,14 +90,14 @@ void Maze_Generator::generate_maze(int maze_width, int maze_height, std::mt19937
     for (int i = 1; i < maze_width; i += 2) {
         for (int j = 0; j < maze_height; j += 2) {
             if (i > 0 && i < maze_width - 1)
-                walls.push_back({ i - 1, j, i + 1, j });
+                walls.push_back({i - 1, j, i + 1, j});
         }
     }
 
     for (int i = 0; i < maze_width; i += 2) {
         for (int j = 1; j < maze_height; j += 2) {
             if (j > 0 && j < maze_height - 1)
-                walls.push_back({ i, j - 1, i, j + 1 });
+                walls.push_back({i, j - 1, i, j + 1});
         }
     }
 

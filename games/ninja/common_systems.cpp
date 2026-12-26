@@ -32,9 +32,10 @@ void System_Sprite_Render::update(float dt) {
         index++;
     }
 
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -51,9 +52,9 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
 
         float scale = transform.scale * sprite.scale;
         gr.render_texture(sprite.texture,
-            Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels,
-                       (transform.position.y + sprite.position.y) * unit_to_pixels },
-            scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -80,9 +81,8 @@ void System_Projectile::update(float dt) {
         transform.position.y += dynamics.velocity.y * dt;
 
         const auto &collision = c.get_component<Component_Collision>(e);
-        Rectangle world{ transform.position.x + collision.bounds.x,
-                         transform.position.y + collision.bounds.y,
-                         collision.bounds.width, collision.bounds.height };
+        Rectangle world{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                        collision.bounds.width, collision.bounds.height};
 
         // Inclusive ceil() on a flush AABB pulls in the floor tile the ninja is standing on.
         int lower_x = (int)std::floor(world.x);
@@ -97,7 +97,7 @@ void System_Projectile::update(float dt) {
                 Tile_ID id = tilemap->get(x, ty);
                 if (id == bomb_tile) {
                     tilemap->set(x, ty, empty);
-                    explosions.push_back(Vector2{ x + 0.5f, tilemap->world_y_from_orig(ty + 0.5f) });
+                    explosions.push_back(Vector2{x + 0.5f, tilemap->world_y_from_orig(ty + 0.5f)});
                     hit = true;
                 } else if (id == wall_mid) {
                     hit = true;
@@ -113,13 +113,14 @@ void System_Projectile::update(float dt) {
 
     for (const auto &p : explosions) {
         Entity ex = c.create_entity();
-        c.add_component(ex, Component_Transform{ .position{ p } });
-        c.add_component(ex, Component_Sprite{ .position{ -0.5f, -0.5f }, .z = 2.0f,
-            .texture = &manager_texture.get("assets/misc_assets/explosion1.png") });
-        c.add_component(ex, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f } });
+        c.add_component(ex, Component_Transform{.position{p}});
+        c.add_component(ex, Component_Sprite{.position{-0.5f, -0.5f},
+                                             .z = 2.0f,
+                                             .texture = &manager_texture.get("assets/misc_assets/explosion1.png")});
+        c.add_component(ex, Component_Collision{.bounds{-0.5f, -0.5f, 1.0f, 1.0f}});
         c.add_component(ex, Component_Hazard{});
         c.add_component(ex, Component_Dynamics{});
-        c.add_component(ex, Component_Projectile{ .expire = 5.0f, .is_star = false });
+        c.add_component(ex, Component_Projectile{.expire = 5.0f, .is_star = false});
     }
 }
 
@@ -195,7 +196,8 @@ void System_Agent::apply_intent(int move_action) {
     }
 }
 
-std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal) {
+std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<System_Hazard> &hazard,
+                                           const std::shared_ptr<System_Goal> &goal) {
     bool alive = true;
     bool achieved_goal = false;
     std::shared_ptr<System_Tilemap> tilemap = c.system_manager.get_system<System_Tilemap>();
@@ -210,14 +212,13 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         transform.position.x += dynamics.velocity.x * dt;
         transform.position.y += dynamics.velocity.y * dt;
 
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
-                                   collision.bounds.width, collision.bounds.height };
+        Rectangle world_collision{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                                  collision.bounds.width, collision.bounds.height};
 
-        auto collision_data = tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
-            return (id == wall_mid ? full : none);
-        });
+        auto collision_data = tilemap->get_collision(
+            world_collision, [](Tile_ID id) -> Collision_Type { return (id == wall_mid ? full : none); });
 
-        Vector2 delta_position{ collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y };
+        Vector2 delta_position{collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y};
         agent.on_ground = delta_position.y < 0.0f && collision_data.second;
 
         transform.position.x = collision_data.first.x - collision.bounds.x;
@@ -242,7 +243,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         for (auto const &h : hazard->get_entities()) {
             auto const &ht = c.get_component<Component_Transform>(h);
             auto const &hc = c.get_component<Component_Collision>(h);
-            Rectangle hw{ ht.position.x + hc.bounds.x, ht.position.y + hc.bounds.y, hc.bounds.width, hc.bounds.height };
+            Rectangle hw{ht.position.x + hc.bounds.x, ht.position.y + hc.bounds.y, hc.bounds.width, hc.bounds.height};
             if (check_collision(world_collision, hw)) {
                 alive = false;
                 break;
@@ -252,7 +253,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         for (auto const &g : goal->get_entities()) {
             auto const &gt = c.get_component<Component_Transform>(g);
             auto const &gc = c.get_component<Component_Collision>(g);
-            Rectangle gw{ gt.position.x + gc.bounds.x, gt.position.y + gc.bounds.y, gc.bounds.width, gc.bounds.height };
+            Rectangle gw{gt.position.x + gc.bounds.x, gt.position.y + gc.bounds.y, gc.bounds.width, gc.bounds.height};
             if (check_collision(world_collision, gw)) {
                 achieved_goal = true;
                 break;
@@ -301,15 +302,17 @@ void System_Agent::try_fire(int special_action, int cur_time) {
         float vx = bullet_vel * std::cos(theta);
         float vy = -bullet_vel * std::sin(theta);
 
-        Vector2 spawn{ transform.position.x + vx * 0.55f, transform.position.y + vy * 0.55f };
+        Vector2 spawn{transform.position.x + vx * 0.55f, transform.position.y + vy * 0.55f};
 
         Entity star = c.create_entity();
-        c.add_component(star, Component_Transform{ .position{ spawn } });
-        c.add_component(star, Component_Sprite{ .position{ -0.25f, -0.25f }, .scale = 0.5f, .z = 2.0f,
-            .texture = &manager_texture.get("assets/misc_assets/saw.png") });
-        c.add_component(star, Component_Collision{ .bounds{ -0.25f, -0.25f, 0.5f, 0.5f } });
-        c.add_component(star, Component_Dynamics{ .velocity{ vx, vy } });
-        c.add_component(star, Component_Projectile{ .expire = 15.0f, .is_star = true });
+        c.add_component(star, Component_Transform{.position{spawn}});
+        c.add_component(star, Component_Sprite{.position{-0.25f, -0.25f},
+                                               .scale = 0.5f,
+                                               .z = 2.0f,
+                                               .texture = &manager_texture.get("assets/misc_assets/saw.png")});
+        c.add_component(star, Component_Collision{.bounds{-0.25f, -0.25f, 0.5f, 0.5f}});
+        c.add_component(star, Component_Dynamics{.velocity{vx, vy}});
+        c.add_component(star, Component_Projectile{.expire = 15.0f, .is_star = true});
 
         agent.last_fire_time = cur_time;
     }
@@ -332,9 +335,9 @@ void System_Agent::render() {
         else
             texture = &walk1_texture;
 
-        Vector2 position{ transform.position.x - 0.5f, transform.position.y - 0.5f };
-        gr.render_texture(texture, Vector2{ position.x * unit_to_pixels, position.y * unit_to_pixels },
-            unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
+        Vector2 position{transform.position.x - 0.5f, transform.position.y - 0.5f};
+        gr.render_texture(texture, Vector2{position.x * unit_to_pixels, position.y * unit_to_pixels},
+                          unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
     }
 }
 
@@ -353,5 +356,5 @@ bool System_Agent::facing_right() const {
 Vector2 System_Agent::position() const {
     for (auto const &e : entities)
         return c.get_component<Component_Transform>(e).position;
-    return Vector2{ 0, 0 };
+    return Vector2{0, 0};
 }

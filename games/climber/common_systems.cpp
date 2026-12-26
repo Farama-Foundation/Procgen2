@@ -4,7 +4,6 @@
 
 #include "helpers.h"
 
-
 void System_Sprite_Render::update(float dt) {
     if (render_entities.size() != entities.size())
         render_entities.resize(entities.size());
@@ -22,8 +21,8 @@ void System_Sprite_Render::update(float dt) {
             animation.t += dt;
 
             int frames_advance = animation.t * animation.rate;
-            animation.t -= frames_advance / animation.rate; 
-                
+            animation.t -= frames_advance / animation.rate;
+
             animation.frame_index = (animation.frame_index + frames_advance) % animation.frames.size();
 
             sprite.texture = animation.frames[animation.frame_index];
@@ -32,11 +31,12 @@ void System_Sprite_Render::update(float dt) {
         render_entities[index] = std::make_pair(sprite.z, e);
         index++;
     }
-    
+
     // Sort sprites
-    std::sort(render_entities.begin(), render_entities.end(), [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
-        return left.first < right.first;
-    });
+    std::sort(render_entities.begin(), render_entities.end(),
+              [](const std::pair<float, Entity> &left, const std::pair<float, Entity> &right) {
+                  return left.first < right.first;
+              });
 }
 
 void System_Sprite_Render::render(Sprite_Render_Mode mode) {
@@ -59,7 +59,10 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture,
+                          Vector2{(transform.position.x + sprite.position.x) * unit_to_pixels,
+                                  (transform.position.y + sprite.position.y) * unit_to_pixels},
+                          scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -97,8 +100,7 @@ void System_Point::update() {
             point_delta++;
 
             to_destroy.push_back(e);
-        }
-        else
+        } else
             num_points_available++;
     }
 
@@ -133,11 +135,10 @@ bool System_Mob_AI::update(float dt) {
         // Move
         transform.position.x += mob_ai.velocity_x * dt;
 
-        Rectangle wall_sensor{ transform.position.x - 0.5f, transform.position.y - 0.6f, 1.0f, 0.5f };
+        Rectangle wall_sensor{transform.position.x - 0.5f, transform.position.y - 0.6f, 1.0f, 0.5f};
 
-        std::pair<Vector2, bool> wall_collision_data = tilemap->get_collision(wall_sensor, [](Tile_ID id) -> Collision_Type {
-            return (id == wall_mid || id == wall_top ? full : none);
-        });
+        std::pair<Vector2, bool> wall_collision_data = tilemap->get_collision(
+            wall_sensor, [](Tile_ID id) -> Collision_Type { return (id == wall_mid || id == wall_top ? full : none); });
 
         float new_x = wall_collision_data.first.x + 0.5f;
 
@@ -152,7 +153,8 @@ bool System_Mob_AI::update(float dt) {
             player_hit = true;
         }
 
-        bool end_patrol = transform.position.x > mob_ai.spawn_x + patrol_range || transform.position.x < mob_ai.spawn_x - patrol_range ;
+        bool end_patrol = transform.position.x > mob_ai.spawn_x + patrol_range ||
+                          transform.position.x < mob_ai.spawn_x - patrol_range;
 
         if (wall_collision_data.second || end_patrol)
             mob_ai.velocity_x *= -1.0f; // Rebound
@@ -205,7 +207,8 @@ void System_Agent::update(float dt, int action) {
 
         const auto &collision = c.get_component<Component_Collision>(e);
 
-        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) - (agent.action == 0 || agent.action == 1 || agent.action == 2);
+        float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) -
+                           (agent.action == 0 || agent.action == 1 || agent.action == 2);
         bool jump = (agent.action == 2 || agent.action == 5 || agent.action == 8);
 
         // Velocity control
@@ -220,7 +223,7 @@ void System_Agent::update(float dt, int action) {
             dynamics.velocity.y = -max_jump;
 
         dynamics.velocity.y += gravity * dt;
-        
+
         // Max fall speed is jump speed
         if (std::abs(dynamics.velocity.y) > max_jump)
             dynamics.velocity.y = (dynamics.velocity.y > 0.0f ? 1.0f : -1.0f) * max_jump;
@@ -230,14 +233,16 @@ void System_Agent::update(float dt, int action) {
         transform.position.y += dynamics.velocity.y * dt;
 
         // World space collision
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
+        Rectangle world_collision{transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y,
+                                  collision.bounds.width, collision.bounds.height};
 
-        std::pair<Vector2, bool> collision_data = tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
-            return (id == wall_mid || id == wall_top ? full : none);
-        });
+        std::pair<Vector2, bool> collision_data =
+            tilemap->get_collision(world_collision, [](Tile_ID id) -> Collision_Type {
+                return (id == wall_mid || id == wall_top ? full : none);
+            });
 
         // If was moved up, on ground
-        Vector2 delta_position{ collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y };
+        Vector2 delta_position{collision_data.first.x - world_collision.x, collision_data.first.y - world_collision.y};
 
         agent.on_ground = delta_position.y < 0.0f && collision_data.second;
 
@@ -251,10 +256,10 @@ void System_Agent::update(float dt, int action) {
 
         if (delta_position.x != 0.0f)
             dynamics.velocity.x = 0.0f;
-        
+
         if (agent.on_ground)
             dynamics.velocity.y = 0.0f;
-        
+
         // Camera follows the agent
         gr.camera_position.y = (transform.position.y - 8 - 0.5f) * unit_to_pixels;
 
@@ -282,15 +287,16 @@ void System_Agent::render(int theme) {
 
         if (std::abs(dynamics.velocity.x) < 0.01f && agent.on_ground)
             texture = &stand_textures[theme];
-        else if (!agent.on_ground) 
+        else if (!agent.on_ground)
             texture = &jump_textures[theme];
         else if (agent.t > 0.5f)
             texture = &walk2_textures[theme];
         else
             texture = &walk1_textures[theme];
 
-        Vector2 position{ transform.position.x - 0.5f, transform.position.y - 1.0f };
+        Vector2 position{transform.position.x - 0.5f, transform.position.y - 1.0f};
 
-        gr.render_texture(texture, Vector2{ position.x * unit_to_pixels, position.y * unit_to_pixels }, transform.scale * unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
+        gr.render_texture(texture, Vector2{position.x * unit_to_pixels, position.y * unit_to_pixels},
+                          transform.scale * unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
     }
 }

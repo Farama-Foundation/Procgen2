@@ -49,12 +49,14 @@ class RenderTargets {
     }
 
     static int copy_rgb(SDL_Surface* src, uint8_t* dst) {
-        return SDL_ConvertPixels(src->w, src->h, src->format, src->pixels, src->pitch,
-                                 SDL_PIXELFORMAT_RGB24, dst, src->w * 3) ? 0 : -1;
+        return SDL_ConvertPixels(src->w, src->h, src->format, src->pixels, src->pitch, SDL_PIXELFORMAT_RGB24, dst,
+                                 src->w * 3)
+                   ? 0
+                   : -1;
     }
 
     static bool SDLCALL filter_events(void* context, SDL_Event* event) {
-        auto& targets = *static_cast<RenderTargets*>(context);
+        auto &targets = *static_cast<RenderTargets*>(context);
         // Leave events for other windows in the shared SDL queue.
         if (SDL_GetWindowFromEvent(event) != targets.window)
             return true;
@@ -67,8 +69,8 @@ public:
     SDL_Renderer* frame_renderer = nullptr;
     SDL_Renderer* obs_renderer = nullptr;
 
-    bool open(const char* title, const char* mode, int width, int height,
-              int obs_width, int obs_height, cenv_render_data& data) {
+    bool open(const char* title, const char* mode, int width, int height, int obs_width, int obs_height,
+              cenv_render_data &data) {
         if (width <= 0 || height <= 0 || width > INT_MAX / 4 / height)
             return false;
 
@@ -109,9 +111,7 @@ public:
         return true;
     }
 
-    int read_observation(uint8_t* dst) const {
-        return copy_rgb(observation, dst);
-    }
+    int read_observation(uint8_t* dst) const { return copy_rgb(observation, dst); }
 
     int present(uint8_t* dst) {
         if (!window)
@@ -138,7 +138,7 @@ public:
         return 0;
     }
 
-    void close(cenv_render_data& data) {
+    void close(cenv_render_data &data) {
         if (frame_renderer)
             SDL_DestroyRenderer(frame_renderer);
         if (obs_renderer)

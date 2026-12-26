@@ -11,11 +11,7 @@
 // -------------------- Sprites ---------------------
 //
 // Selector for sprites to render
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 // Sprite rendering system
 class System_Sprite_Render : public System {
@@ -26,9 +22,7 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void reset() {
-        render_entities.clear();
-    }
+    void reset() { render_entities.clear(); }
 };
 
 // Empty mostly, since just need it to collect points for agent system
@@ -58,12 +52,8 @@ private:
     std::vector<Asset_Texture> anim_textures;
     std::array<bool, 4> dir_possibilities;
 
-    const std::array<Vector2, 4> directions = {
-        Vector2{ -1.0f, 0.0f },
-        Vector2{ 1.0f, 0.0f },
-        Vector2{ 0.0f, -1.0f },
-        Vector2{ 0.0f, 1.0f }
-    };
+    const std::array<Vector2, 4> directions = {Vector2{-1.0f, 0.0f}, Vector2{1.0f, 0.0f}, Vector2{0.0f, -1.0f},
+                                               Vector2{0.0f, 1.0f}};
 
 public:
     void init();
@@ -102,11 +92,7 @@ public:
     bool update(float dt, int action);
     void render();
 
-    const Agent_Info &get_info() const {
-        return info;
-    }
+    const Agent_Info &get_info() const { return info; }
 
-    void reset() {
-        input_timer = 0.0f;
-    }
+    void reset() { input_timer = 0.0f; }
 };

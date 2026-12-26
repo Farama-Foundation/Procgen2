@@ -49,13 +49,9 @@ public:
         return signatures[e];
     }
 
-    bool in_use(Entity e) {
-        return entities_in_use.find(e) != entities_in_use.end();
-    };
+    bool in_use(Entity e) { return entities_in_use.find(e) != entities_in_use.end(); };
 
-    int get_num_living_entities() const {
-        return num_living_entities;
-    }
+    int get_num_living_entities() const { return num_living_entities; }
 
     void clear_entities();
 };
@@ -67,8 +63,7 @@ public:
     virtual void clear_entities() = 0;
 };
 
-template<typename T>
-class Component_Array : public Interface_Component_Array {
+template <typename T> class Component_Array : public Interface_Component_Array {
 private:
     std::array<T, max_entities> components;
 
@@ -141,8 +136,7 @@ private:
 
     Component_Type next_component_type = 0;
 
-    template<typename T>
-    std::shared_ptr<Component_Array<T>> get_component_array() {
+    template <typename T> std::shared_ptr<Component_Array<T>> get_component_array() {
         size_t id = typeid(T).hash_code();
 
         // Make sure component is registered
@@ -152,8 +146,7 @@ private:
     }
 
 public:
-    template<typename T>
-    void register_component() {
+    template <typename T> void register_component() {
         size_t id = typeid(T).hash_code();
 
         // Make sure not already registered
@@ -165,8 +158,7 @@ public:
         next_component_type++;
     }
 
-    template<typename T>
-    Component_Type get_component_type() {
+    template <typename T> Component_Type get_component_type() {
         size_t id = typeid(T).hash_code();
 
         // Make sure exists
@@ -175,20 +167,13 @@ public:
         return component_types[id];
     }
 
-    template<typename T>
-    void add_component(Entity e, const T &component) {
+    template <typename T> void add_component(Entity e, const T &component) {
         get_component_array<T>()->insert(e, component);
     }
 
-    template<typename T>
-    void remove_component(Entity e) {
-        get_component_array<T>()->remove(e);
-    }
+    template <typename T> void remove_component(Entity e) { get_component_array<T>()->remove(e); }
 
-    template<typename T>
-    T &get_component(Entity e) {
-        return get_component_array<T>()->get(e);
-    }
+    template <typename T> T &get_component(Entity e) { return get_component_array<T>()->get(e); }
 
     void entity_destroyed(Entity e) {
         // Notify all
@@ -226,8 +211,7 @@ private:
     std::unordered_map<size_t, std::shared_ptr<System>> systems;
 
 public:
-    template<typename T>
-    std::shared_ptr<T> register_system() {
+    template <typename T> std::shared_ptr<T> register_system() {
         size_t id = typeid(T).hash_code();
 
         // Make sure doesn't already exist
@@ -240,8 +224,7 @@ public:
         return system;
     }
 
-    template<typename T>
-    void set_signature(Signature s) {
+    template <typename T> void set_signature(Signature s) {
         size_t id = typeid(T).hash_code();
 
         // Make sure exists
@@ -250,8 +233,7 @@ public:
         signatures[id] = s;
     }
 
-    template<typename T>
-    std::shared_ptr<T> get_system() {
+    template <typename T> std::shared_ptr<T> get_system() {
         size_t id = typeid(T).hash_code();
 
         // Make sure exists
@@ -277,9 +259,7 @@ public:
     Component_Manager component_manager;
     System_Manager system_manager;
 
-    Entity create_entity() {
-        return entity_manager.create_entity();
-    }
+    Entity create_entity() { return entity_manager.create_entity(); }
 
     void destroy_entity(Entity e);
     void clear_entities();
@@ -290,13 +270,9 @@ public:
         system_manager.full_reset();
     }
 
-    template<typename T>
-    void register_component() {
-        component_manager.register_component<T>();
-    }
+    template <typename T> void register_component() { component_manager.register_component<T>(); }
 
-    template<typename T>
-    void add_component(Entity e, const T &component) {
+    template <typename T> void add_component(Entity e, const T &component) {
         component_manager.add_component<T>(e, component);
 
         auto s = entity_manager.get_signature(e);
@@ -306,8 +282,7 @@ public:
         system_manager.entity_signature_changed(e, s);
     }
 
-    template<typename T>
-    void remove_component(Entity e) {
+    template <typename T> void remove_component(Entity e) {
         component_manager.remove_component<T>(e);
 
         auto s = entity_manager.get_signature(e);
@@ -317,25 +292,13 @@ public:
         system_manager.entity_signature_changed(e, s);
     }
 
-    template<typename T>
-    T &get_component(Entity e) {
-        return component_manager.get_component<T>(e);
-    }
+    template <typename T> T &get_component(Entity e) { return component_manager.get_component<T>(e); }
 
-    template<typename T>
-    Component_Type get_component_type() {
-        return component_manager.get_component_type<T>();
-    }
+    template <typename T> Component_Type get_component_type() { return component_manager.get_component_type<T>(); }
 
-    template<typename T>
-    std::shared_ptr<T> register_system() {
-        return system_manager.register_system<T>();
-    }
+    template <typename T> std::shared_ptr<T> register_system() { return system_manager.register_system<T>(); }
 
-    template<typename T>
-    void set_system_signature(Signature s) {
-        system_manager.set_signature<T>(s);
-    }
+    template <typename T> void set_system_signature(Signature s) { system_manager.set_signature<T>(s); }
 };
 
 extern Coordinator c;

@@ -4,8 +4,7 @@
 #include <memory>
 #include <unordered_map>
 
-template<typename T>
-class Asset_Manager {
+template <typename T> class Asset_Manager {
 private:
     std::unordered_map<std::string, std::shared_ptr<T>> assets;
 
@@ -16,8 +15,7 @@ public:
 
             try {
                 assets[name]->load(name);
-            }
-            catch (std::exception e) {
+            } catch (std::exception e) {
                 throw e;
             }
         }
@@ -25,9 +23,7 @@ public:
         return *assets[name];
     }
 
-    bool exists(const std::string &name) const {
-        return assets.find(name) != assets.end();
-    }
+    bool exists(const std::string &name) const { return assets.find(name) != assets.end(); }
 
     void remove(const std::string &name) {
         assert(exists(name));
@@ -36,7 +32,5 @@ public:
     }
 
     // Destroy all cached assets (e.g. before SDL renderer teardown).
-    void clear() {
-        assets.clear();
-    }
+    void clear() { assets.clear(); }
 };

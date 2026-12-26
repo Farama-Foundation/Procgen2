@@ -17,13 +17,9 @@ public:
     std::vector<int> grid;
 
     // Row major
-    int get_index(int x, int y) const {
-        return y + grid_height * x;
-    }
+    int get_index(int x, int y) const { return y + grid_height * x; }
 
-    std::pair<int, int> get_position(int index) {
-        return std::make_pair(index / grid_height, index % grid_height);
-    }
+    std::pair<int, int> get_position(int index) { return std::make_pair(index / grid_height, index % grid_height); }
 
     void set(int x, int y, int id) {
         if (x < 0 || y < 0 || x >= grid_width || y >= grid_height)

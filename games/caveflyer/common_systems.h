@@ -10,11 +10,7 @@
 // -------------------- Sprites ---------------------
 //
 // Selector for sprites to render
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 // Sprite rendering system
 class System_Sprite_Render : public System {
@@ -25,9 +21,7 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void clear_render() {
-        render_entities.clear();
-    }
+    void clear_render() { render_entities.clear(); }
 };
 
 // -------------------- Hazards --------------------
@@ -35,9 +29,7 @@ public:
 // Empty mostly, since just need it to collect hazards for agent system
 class System_Hazard : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 class System_Mob_AI : public System {
@@ -50,9 +42,7 @@ public:
 // Empty mostly, since just need it to collect goals for agent system
 class System_Goal : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 // --------------------- Player --------------------
@@ -80,7 +70,8 @@ public:
     void init(); // Needs to load sprites
 
     // Returns alive status (false if touched hazard), and whether touched a goal (carrot), and number of hazards destroyed
-    std::tuple<bool, bool, int> update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal, int action);
+    std::tuple<bool, bool, int> update(float dt, const std::shared_ptr<System_Hazard> &hazard,
+                                       const std::shared_ptr<System_Goal> &goal, int action);
     void render();
 
     void reset() {
@@ -98,7 +89,7 @@ private:
 
 public:
     void init(); // Loads sprites
-    
+
     void update(float dt);
     void render();
 };

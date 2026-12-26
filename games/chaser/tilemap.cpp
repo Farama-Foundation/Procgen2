@@ -33,14 +33,14 @@ void System_Tilemap::spawn_orb(int tile_index) {
 
     Entity e = c.create_entity();
 
-    Vector2 pos = { static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f };
+    Vector2 pos = {static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f};
 
     Asset_Texture* texture = &manager_texture.get("assets/misc_assets/yellowCrystal.png");
 
-    c.add_component(e, Component_Transform{ .position{ pos } });
-    c.add_component(e, Component_Sprite{ .position{ -0.5f, -0.5f }, .scale=1.0f, .texture = texture });
-    c.add_component(e, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f }});
-    c.add_component(e, Component_Point{ .is_orb = true });
+    c.add_component(e, Component_Transform{.position{pos}});
+    c.add_component(e, Component_Sprite{.position{-0.5f, -0.5f}, .scale = 1.0f, .texture = texture});
+    c.add_component(e, Component_Collision{.bounds{-0.5f, -0.5f, 1.0f, 1.0f}});
+    c.add_component(e, Component_Point{.is_orb = true});
 }
 
 void System_Tilemap::spawn_point(int tile_index) {
@@ -49,14 +49,14 @@ void System_Tilemap::spawn_point(int tile_index) {
 
     Entity e = c.create_entity();
 
-    Vector2 pos = { static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f };
+    Vector2 pos = {static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f};
 
     Asset_Texture* texture = &manager_texture.get("assets/custom/chaser_point.png");
 
-    c.add_component(e, Component_Transform{ .position{ pos } });
-    c.add_component(e, Component_Sprite{ .position{ -0.5f, -0.5f }, .scale=1.0f, .texture = texture });
-    c.add_component(e, Component_Collision{ .bounds{ -0.3f, -0.3f, 0.6f, 0.6f }});
-    c.add_component(e, Component_Point{ .is_orb = false });
+    c.add_component(e, Component_Transform{.position{pos}});
+    c.add_component(e, Component_Sprite{.position{-0.5f, -0.5f}, .scale = 1.0f, .texture = texture});
+    c.add_component(e, Component_Collision{.bounds{-0.3f, -0.3f, 0.6f, 0.6f}});
+    c.add_component(e, Component_Point{.is_orb = false});
 }
 
 void System_Tilemap::spawn_egg(int tile_index) {
@@ -65,13 +65,13 @@ void System_Tilemap::spawn_egg(int tile_index) {
 
     Entity e = c.create_entity();
 
-    Vector2 pos = { static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f };
+    Vector2 pos = {static_cast<float>(x) + 0.5f, static_cast<float>(map_height - 1 - y) + 0.5f};
 
     Asset_Texture* texture = &manager_texture.get("assets/misc_assets/enemySpikey_1b.png");
 
-    c.add_component(e, Component_Transform{ .position{ pos } });
-    c.add_component(e, Component_Sprite{ .position{ -0.5f, -0.5f }, .scale=1.0f, .texture = texture });
-    c.add_component(e, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f }});
+    c.add_component(e, Component_Transform{.position{pos}});
+    c.add_component(e, Component_Sprite{.position{-0.5f, -0.5f}, .scale = 1.0f, .texture = texture});
+    c.add_component(e, Component_Collision{.bounds{-0.5f, -0.5f, 1.0f, 1.0f}});
     c.add_component(e, Component_Dynamics{});
     c.add_component(e, Component_Mob_AI{});
 }
@@ -86,13 +86,11 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
         world_dim = 13;
         total_enemies = 3;
         extra_orb_sign = -1;
-    }
-    else if (cfg.mode == extreme_mode) {
+    } else if (cfg.mode == extreme_mode) {
         world_dim = 19;
         total_enemies = 5;
         extra_orb_sign = 1;
-    }
-    else { // Easy
+    } else { // Easy
         world_dim = 11;
         total_enemies = 3;
         extra_orb_sign = 0;
@@ -127,7 +125,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
         orbs_for_quadrant.push_back(1 + (i == extra_quad ? extra_orb_sign : 0));
         quadrants.push_back(quadrant);
     }
-    
+
     for (int x = 0; x < main_width; x++)
         for (int y = 0; y < main_height; y++) {
             int obj = maze_generator.get(x + 1, y + 1);
@@ -231,26 +229,29 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     }
 
     // Spawn agent
-    Vector2 agent_pos{ static_cast<float>(agent_spawn_x) + 0.5f, static_cast<float>(main_height - 1 - agent_spawn_y) + 0.5f };
+    Vector2 agent_pos{static_cast<float>(agent_spawn_x) + 0.5f,
+                      static_cast<float>(main_height - 1 - agent_spawn_y) + 0.5f};
 
     // Spawn the player (agent)
     Entity agent = c.create_entity();
 
-    c.add_component(agent, Component_Transform{ .position = agent_pos });
-    c.add_component(agent, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f } });
+    c.add_component(agent, Component_Transform{.position = agent_pos});
+    c.add_component(agent, Component_Collision{.bounds{-0.5f, -0.5f, 1.0f, 1.0f}});
     c.add_component(agent, Component_Dynamics{});
     c.add_component(agent, Component_Agent{});
 }
 
 void System_Tilemap::render() {
-    Rectangle camera_aabb{ (gr.camera_position.x - gr.camera_size.x * 0.5f / gr.camera_scale) * pixels_to_unit, (gr.camera_position.y - gr.camera_size.y * 0.5f / gr.camera_scale) * pixels_to_unit,
-        gr.camera_size.x * pixels_to_unit / gr.camera_scale, gr.camera_size.y * pixels_to_unit / gr.camera_scale };
+    Rectangle camera_aabb{(gr.camera_position.x - gr.camera_size.x * 0.5f / gr.camera_scale) * pixels_to_unit,
+                          (gr.camera_position.y - gr.camera_size.y * 0.5f / gr.camera_scale) * pixels_to_unit,
+                          gr.camera_size.x * pixels_to_unit / gr.camera_scale,
+                          gr.camera_size.y * pixels_to_unit / gr.camera_scale};
 
     int lower_x = std::floor(camera_aabb.x);
     int lower_y = std::floor(camera_aabb.y);
     int upper_x = std::ceil(camera_aabb.x + camera_aabb.width);
     int upper_y = std::ceil(camera_aabb.y + camera_aabb.height);
-    
+
     for (int y = lower_y; y <= upper_y; y++)
         for (int x = lower_x; x <= upper_x; x++) {
             Tile_ID id = get(x, map_height - 1 - y);
@@ -262,11 +263,12 @@ void System_Tilemap::render() {
 
             Asset_Texture* tex = &id_to_textures[id];
 
-            gr.render_texture(tex, Vector2{ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
+            gr.render_texture(tex, Vector2{x * unit_to_pixels, y * unit_to_pixels}, unit_to_pixels / tex->width);
         }
 }
 
-std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func) {
+std::pair<Vector2, bool>
+System_Tilemap::get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func) {
     bool collided = false;
 
     int lower_x = std::floor(rectangle.x);
@@ -274,12 +276,12 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
     int upper_x = std::ceil(rectangle.x + rectangle.width);
     int upper_y = std::ceil(rectangle.y + rectangle.height);
 
-    Vector2 center{ rectangle.x + rectangle.width * 0.5f, rectangle.y + rectangle.height * 0.5f };
+    Vector2 center{rectangle.x + rectangle.width * 0.5f, rectangle.y + rectangle.height * 0.5f};
 
     Rectangle tile;
     tile.width = 1.0f;
     tile.height = 1.0f;
-    
+
     for (int y = lower_y; y <= upper_y; y++)
         for (int x = lower_x; x <= upper_x; x++) {
             Tile_ID id = get(x, map_height - 1 - y);
@@ -293,10 +295,12 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
                 Rectangle collision = get_collision_overlap(rectangle, tile);
 
                 if (collision.width != 0.0f || collision.height != 0.0f) {
-                    Vector2 collision_center{ collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f };
+                    Vector2 collision_center{collision.x + collision.width * 0.5f,
+                                             collision.y + collision.height * 0.5f};
 
                     if (collision.width > collision.height) {
-                        rectangle.y = (collision_center.y > center.y ? tile.y - rectangle.height : tile.y + tile.height);
+                        rectangle.y =
+                            (collision_center.y > center.y ? tile.y - rectangle.height : tile.y + tile.height);
                         collided = true;
                     }
                 }
@@ -316,7 +320,8 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
                 Rectangle collision = get_collision_overlap(rectangle, tile);
 
                 if (collision.width != 0.0f || collision.height != 0.0f) {
-                    Vector2 collision_center{ collision.x + collision.width * 0.5f, collision.y + collision.height * 0.5f };
+                    Vector2 collision_center{collision.x + collision.width * 0.5f,
+                                             collision.y + collision.height * 0.5f};
 
                     if (collision.width <= collision.height) {
                         rectangle.x = (collision_center.x > center.x ? tile.x - rectangle.width : tile.x + tile.width);
@@ -326,5 +331,5 @@ std::pair<Vector2, bool> System_Tilemap::get_collision(Rectangle rectangle, cons
             }
         }
 
-    return std::make_pair(Vector2{ rectangle.x, rectangle.y }, collided);
+    return std::make_pair(Vector2{rectangle.x, rectangle.y}, collided);
 }

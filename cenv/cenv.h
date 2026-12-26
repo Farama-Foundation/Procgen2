@@ -113,9 +113,10 @@ typedef struct {
     int32_t value_buffer_width;
     int32_t value_buffer_height;
     int32_t value_buffer_channels;
-    
+
     // Image buffer. Procgen2 human mode displays directly and leaves this null.
-    cenv_value_buffer value_buffer; // Size height * width * channels, addressed like: channel_index + channels * (x + width * y)
+    cenv_value_buffer
+        value_buffer; // Size height * width * channels, addressed like: channel_index + channels * (x + width * y)
 } cenv_render_data;
 
 // C ENV DEVELOPERS: USE THESE IN YOUR ENV!
@@ -127,10 +128,10 @@ CENV_API extern cenv_render_data render_data;
 // C ENV DEVELOPERS: IMPLEMENT THESE IN YOUR ENV!
 CENV_API int32_t cenv_get_env_version(); // Version of environment
 CENV_API int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size); // Make the environment
-CENV_API int32_t cenv_reset(cenv_option* options, int32_t options_size); // Reset the environment
+CENV_API int32_t cenv_reset(cenv_option* options, int32_t options_size);   // Reset the environment
 CENV_API int32_t cenv_step(cenv_key_value* actions, int32_t actions_size); // Step (update) the environment
 CENV_API int32_t cenv_render(); // Render to the window or populate render_data
-CENV_API void cenv_close(); // Close (delete) the environment (shutdown)
+CENV_API void cenv_close();     // Close (delete) the environment (shutdown)
 
 #ifdef __cplusplus
 }

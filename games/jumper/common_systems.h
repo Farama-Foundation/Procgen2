@@ -10,11 +10,7 @@
 // -------------------- Sprites ---------------------
 //
 // Selector for sprites to render
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 // Sprite rendering system
 class System_Sprite_Render : public System {
@@ -25,9 +21,7 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void clear_render() {
-        render_entities.clear();
-    }
+    void clear_render() { render_entities.clear(); }
 };
 
 // -------------------- Hazards --------------------
@@ -35,9 +29,7 @@ public:
 // Empty mostly, since just need it to collect hazards for agent system
 class System_Hazard : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 // -------------------- Goals --------------------
@@ -45,9 +37,7 @@ public:
 // Empty mostly, since just need it to collect goals for agent system
 class System_Goal : public System {
 public:
-    std::unordered_set<Entity> &get_entities() {
-        return entities;
-    }
+    std::unordered_set<Entity> &get_entities() { return entities; }
 };
 
 // --------------------- Player --------------------
@@ -55,7 +45,7 @@ public:
 class System_Agent : public System {
 public:
     struct Agent_Info {
-        Vector2 to_goal = Vector2{ 0.0f, 0.0f };
+        Vector2 to_goal = Vector2{0.0f, 0.0f};
     };
 
 private:
@@ -71,14 +61,13 @@ public:
     void init(); // Needs to load sprites
 
     // Returns alive status (false if touched hazard), and whether touched a goal (carrot)
-    std::pair<bool, bool> update(float dt, const std::shared_ptr<System_Hazard> &hazard, const std::shared_ptr<System_Goal> &goal, int action);
+    std::pair<bool, bool> update(float dt, const std::shared_ptr<System_Hazard> &hazard,
+                                 const std::shared_ptr<System_Goal> &goal, int action);
     void render();
 
     void update_view(const Vector2 &position, const Vector2 &goal);
 
-    const Agent_Info &getInfo() const {
-        return info;
-    }
+    const Agent_Info &getInfo() const { return info; }
 };
 
 // ------------------- Particles ------------------
@@ -89,7 +78,7 @@ private:
 
 public:
     void init(); // Loads sprites
-    
+
     void update(float dt);
     void render();
 };

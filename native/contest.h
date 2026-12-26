@@ -17,14 +17,11 @@ struct Body {
     float x, y, rx, ry;
     float vx = 0, vy = 0;
 
-    bool overlaps(const Body& other, float margin = 0) const {
-        return std::abs(x - other.x) < rx + other.rx + margin &&
-               std::abs(y - other.y) < ry + other.ry + margin;
+    bool overlaps(const Body &other, float margin = 0) const {
+        return std::abs(x - other.x) < rx + other.rx + margin && std::abs(y - other.y) < ry + other.ry + margin;
     }
 
-    bool outside(float size) const {
-        return x + rx < 0 || x - rx > size || y + ry < 0 || y - ry > size;
-    }
+    bool outside(float size) const { return x + rx < 0 || x - rx > size || y + ry < 0 || y - ry > size; }
 
     void advance() {
         x += vx;
@@ -32,8 +29,7 @@ struct Body {
     }
 };
 
-template<class T, class Predicate>
-void update_and_discard(std::vector<T>& items, Predicate remove) {
+template <class T, class Predicate> void update_and_discard(std::vector<T> &items, Predicate remove) {
     auto next = items.begin();
     for (auto it = items.begin(); it != items.end(); ++it) {
         if (!remove(*it)) {
@@ -60,9 +56,8 @@ struct Canvas {
     bool is_observation;
     float size, width, height;
 
-    void draw(const Sprite& sprite, const Body& body, float angle = 0,
-              bool flip = false, float alpha = 1) const;
-    void background(const Sprite& sprite, float offset) const;
+    void draw(const Sprite &sprite, const Body &body, float angle = 0, bool flip = false, float alpha = 1) const;
+    void background(const Sprite &sprite, float offset) const;
 };
 
 struct Transition {
@@ -75,7 +70,7 @@ public:
     virtual ~Game() = default;
     virtual void reset() = 0;
     virtual Transition step(int action) = 0;
-    virtual void draw(const Canvas& canvas) const = 0;
+    virtual void draw(const Canvas &canvas) const = 0;
 
     std::mt19937 rng;
     int tick = 0;
@@ -93,9 +88,7 @@ protected:
     float uniform() { return static_cast<float>(rng() / 4294967296.0); }
     void start_level(float dimension, int backgrounds);
     void move_player(float dx, float dy);
-    virtual bool solid(int x, int y) const {
-        return x < 0 || x >= size || y < 0 || y >= size;
-    }
+    virtual bool solid(int x, int y) const { return x < 0 || x >= size || y < 0 || y >= size; }
 };
 
 // Each native target supplies its own factory.

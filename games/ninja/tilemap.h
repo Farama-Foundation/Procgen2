@@ -10,24 +10,13 @@
 #include <random>
 #include <functional>
 
-enum Tile_ID {
-    empty = 0,
-    wall_mid,
-    fire_tile,
-    bomb_tile,
-    num_ids
-};
+enum Tile_ID { empty = 0, wall_mid, fire_tile, bomb_tile, num_ids };
 
-enum Collision_Type {
-    none = 0,
-    full
-};
+enum Collision_Type { none = 0, full };
 
-static const std::vector<std::string> wall_themes = {
-    "assets/misc_assets/tile_bricksGrey.png",
-    "assets/misc_assets/tile_bricksGrown.png",
-    "assets/misc_assets/tile_bricksRed.png"
-};
+static const std::vector<std::string> wall_themes = {"assets/misc_assets/tile_bricksGrey.png",
+                                                     "assets/misc_assets/tile_bricksGrown.png",
+                                                     "assets/misc_assets/tile_bricksRed.png"};
 
 class System_Tilemap : public System {
 public:
@@ -60,7 +49,8 @@ public:
 
     void render(int theme);
 
-    std::pair<Vector2, bool> get_collision(Rectangle rectangle, const std::function<Collision_Type(Tile_ID)> &collision_id_func);
+    std::pair<Vector2, bool> get_collision(Rectangle rectangle,
+                                           const std::function<Collision_Type(Tile_ID)> &collision_id_func);
 
     int get_width() const { return map_width; }
     int get_height() const { return map_height; }

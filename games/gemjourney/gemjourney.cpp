@@ -33,11 +33,10 @@ class GemJourney : public Game {
     Sprite house{"gemjourney/house.png"};
     Sprite drone{"gemjourney/chick.png"};
     Sprite shooter{"gemjourney/chicken.png"};
-    Sprite gems[5] = {"gemjourney/gem-1.png", "gemjourney/gem-2.png", "gemjourney/gem-3.png",
-                      "gemjourney/gem-4.png", "gemjourney/gem-5.png"};
-    Sprite foxes[6] = {"gemjourney/fox-run-1.png", "gemjourney/fox-run-2.png",
-                       "gemjourney/fox-run-3.png", "gemjourney/fox-run-4.png",
-                       "gemjourney/fox-run-5.png", "gemjourney/fox-run-6.png"};
+    Sprite gems[5] = {"gemjourney/gem-1.png", "gemjourney/gem-2.png", "gemjourney/gem-3.png", "gemjourney/gem-4.png",
+                      "gemjourney/gem-5.png"};
+    Sprite foxes[6] = {"gemjourney/fox-run-1.png", "gemjourney/fox-run-2.png", "gemjourney/fox-run-3.png",
+                       "gemjourney/fox-run-4.png", "gemjourney/fox-run-5.png", "gemjourney/fox-run-6.png"};
     Sprite worms[2] = {"kenney/Enemies/wormGreen.png", "kenney/Enemies/wormGreen_move.png"};
     Sprite scenery[2] = {"gemjourney/background1.png", "gemjourney/background2.png"};
 
@@ -50,18 +49,17 @@ class GemJourney : public Game {
     int last_fire;
     float spawn_probability;
 
-    bool touches_mine(const Body& body) const {
-        for (const auto& obstacle : mines)
+    bool touches_mine(const Body &body) const {
+        for (const auto &obstacle : mines)
             if (body.overlaps(obstacle))
                 return true;
         return false;
     }
 
-    bool occupied(const Body& body) const {
-        if (body.overlaps(player) || body.overlaps(houses[0]) ||
-            body.overlaps(houses[1]) || touches_mine(body))
+    bool occupied(const Body &body) const {
+        if (body.overlaps(player) || body.overlaps(houses[0]) || body.overlaps(houses[1]) || touches_mine(body))
             return true;
-        for (const auto& gem : crystals)
+        for (const auto &gem : crystals)
             if (body.overlaps(gem.body))
                 return true;
         return false;
@@ -117,11 +115,11 @@ class GemJourney : public Game {
             const bool fires = uniform() < 0.3f;
             const float x = random_index(2) == 0 ? 0.5f : size - 0.5f;
             random_index(1);
-            const Sprite& sprite = fires ? shooter : drone;
+            const Sprite &sprite = fires ? shooter : drone;
             birds.push_back({{x, size / 2, 0.5f, 0.5f / sprite.aspect}, fires, tick});
         }
-        for (auto& bird : birds) {
-            Body& body = bird.body;
+        for (auto &bird : birds) {
+            Body &body = bird.body;
             if ((tick - bird.born) % 10 == 0) {
                 body.vx += uniform() - 0.5f;
                 body.vy += uniform() - 0.5f;
@@ -141,8 +139,7 @@ class GemJourney : public Game {
             }
             if (bird.shooter && uniform() < 0.05f) {
                 const float angle = uniform() * 2 * pi;
-                hostile.push_back({{body.x, body.y, 0.5f, 0.5f,
-                                    0.3f * std::cos(angle), 0.3f * std::sin(angle)}});
+                hostile.push_back({{body.x, body.y, 0.5f, 0.5f, 0.3f * std::cos(angle), 0.3f * std::sin(angle)}});
             }
         }
     }
@@ -153,8 +150,8 @@ class GemJourney : public Game {
             return;
         last_fire = tick;
         const float dx = player.vx / speed, dy = player.vy / speed;
-        friendly.push_back({{player.x + player.rx * dx, player.y + player.ry * dy, 0.75f, 0.75f,
-                             player.vx + 0.3f * dx, player.vy + 0.3f * dy}});
+        friendly.push_back({{player.x + player.rx * dx, player.y + player.ry * dy, 0.75f, 0.75f, player.vx + 0.3f * dx,
+                             player.vy + 0.3f * dy}});
     }
 
     Transition step(int action) override {
@@ -166,7 +163,7 @@ class GemJourney : public Game {
 
         Transition result;
         result.terminal = touches_mine(player) || player.overlaps(houses[0]) || player.overlaps(houses[1]);
-        update_and_discard(crystals, [&](Gem& gem) {
+        update_and_discard(crystals, [&](Gem &gem) {
             gem.frame = (gem.frame + 1) % 5;
             if (!gem.body.overlaps(player))
                 return false;
@@ -178,14 +175,14 @@ class GemJourney : public Game {
             result.reward += 10;
         }
 
-        update_and_discard(fading, [](Effect& effect) {
+        update_and_discard(fading, [](Effect &effect) {
             effect.body.rx /= 1.2f;
             effect.body.ry /= 1.2f;
             return ++effect.age > 4;
         });
-        for (auto& bird : birds)
+        for (auto &bird : birds)
             bird.body.advance();
-        update_and_discard(friendly, [&](Projectile& shot) {
+        update_and_discard(friendly, [&](Projectile &shot) {
             shot.body.advance();
             shot.frame = (shot.frame + 1) % 6;
             for (auto it = birds.rbegin(); it != birds.rend(); ++it) {
@@ -197,19 +194,19 @@ class GemJourney : public Game {
             }
             return shot.body.outside(size) || touches_mine(shot.body);
         });
-        update_and_discard(birds, [&](const Bird& bird) {
+        update_and_discard(birds, [&](const Bird &bird) {
             if (!bird.hit && player.overlaps(bird.body))
                 result.terminal = true;
             return bird.hit;
         });
-        update_and_discard(hostile, [&](Projectile& shot) {
+        update_and_discard(hostile, [&](Projectile &shot) {
             shot.body.advance();
             shot.frame = 1 - shot.frame;
             if (shot.body.overlaps(player))
                 result.terminal = true;
             return shot.body.outside(size) || touches_mine(shot.body);
         });
-        update_and_discard(trails, [](Effect& effect) { return ++effect.age > 5; });
+        update_and_discard(trails, [](Effect &effect) { return ++effect.age > 5; });
         trails.push_back({player, 0, &pig});
         update_birds();
         if (shooting)
@@ -217,24 +214,23 @@ class GemJourney : public Game {
         return result;
     }
 
-    void draw(const Canvas& canvas) const override {
+    void draw(const Canvas &canvas) const override {
         canvas.background(scenery[background], background_offset);
         canvas.draw(house, houses[0], 0, true);
         canvas.draw(house, houses[1]);
-        for (const auto& gem : crystals)
+        for (const auto &gem : crystals)
             canvas.draw(gems[gem.frame], gem.body);
-        for (const auto& body : mines)
+        for (const auto &body : mines)
             canvas.draw(mine, body);
-        for (const auto& bird : birds)
+        for (const auto &bird : birds)
             canvas.draw(bird.shooter ? shooter : drone, bird.body);
-        for (const auto& shot : friendly)
+        for (const auto &shot : friendly)
             canvas.draw(foxes[shot.frame], shot.body, 0, shot.body.vx < 0);
-        for (const auto& shot : hostile)
+        for (const auto &shot : hostile)
             canvas.draw(worms[shot.frame], shot.body, 0, shot.body.vx > 0);
-        for (const auto& effect : fading)
-            canvas.draw(*effect.sprite, effect.body, effect.age * pi / 0.3f, false,
-                        std::pow(0.9f, float(effect.age)));
-        for (const auto& effect : trails)
+        for (const auto &effect : fading)
+            canvas.draw(*effect.sprite, effect.body, effect.age * pi / 0.3f, false, std::pow(0.9f, float(effect.age)));
+        for (const auto &effect : trails)
             canvas.draw(pig, effect.body, 0, false, std::pow(0.5f, float(effect.age)));
         canvas.draw(pig, player);
     }

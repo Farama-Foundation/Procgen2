@@ -5,18 +5,18 @@
 
 // General
 struct Component_Transform {
-    Vector2 position{ 0.0f, 0.0f };
+    Vector2 position{0.0f, 0.0f};
     float rotation = 0.0f;
     float scale = 1.0f;
 };
 
 // Physics
 struct Component_Collision {
-    Rectangle bounds{ -0.5f, -0.5f, 1.0f, 1.0f };
+    Rectangle bounds{-0.5f, -0.5f, 1.0f, 1.0f};
 };
 
 struct Component_Dynamics {
-    Vector2 velocity{ 0.0f, 0.0f };
+    Vector2 velocity{0.0f, 0.0f};
 };
 
 // AI
@@ -27,12 +27,12 @@ struct Component_Mob_AI {
 // Sprites
 struct Component_Sprite {
     // Relative to transform
-    Vector2 position{ 0.0f, 0.0f };
+    Vector2 position{0.0f, 0.0f};
     float rotation = 0.0f;
     float scale = 1.0f;
     bool flip_x = false;
 
-    Color tint{ 255, 255, 255, 255 };
+    Color tint{255, 255, 255, 255};
     float z = 0.0f; // Ordering
 
     Asset_Texture* texture = nullptr;
@@ -53,5 +53,5 @@ struct Component_Point {
 struct Component_Agent {
     int action = 0;
 
-    Vector2 next_velocity{ 0.0f, 0.0f };
+    Vector2 next_velocity{0.0f, 0.0f};
 };

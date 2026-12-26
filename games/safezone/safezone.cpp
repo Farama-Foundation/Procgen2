@@ -23,30 +23,32 @@ class SafeZone : public Game {
     Sprite turret{"safezone/spaceBuilding_011.png"};
     Sprite fire[6] = {"safezone/fire1.png", "safezone/fire2.png", "safezone/fire3.png",
                       "safezone/fire4.png", "safezone/fire5.png", "safezone/fire6.png"};
-    Sprite skies[13] = {
-        "space_backgrounds/deep_space_01.png", "space_backgrounds/spacegen_01.png",
-        "space_backgrounds/milky_way_01.png", "space_backgrounds/ez_space_lite_01.png",
-        "space_backgrounds/meyespace_v1_01.png", "space_backgrounds/eye_nebula_01.png",
-        "space_backgrounds/deep_sky_01.png", "space_backgrounds/space_nebula_01.png",
-        "space_backgrounds/Background-1.png", "space_backgrounds/Background-2.png",
-        "space_backgrounds/Background-3.png", "space_backgrounds/Background-4.png",
-        "space_backgrounds/parallax-space-backgound.png"
-    };
+    Sprite skies[13] = {"space_backgrounds/deep_space_01.png",
+                        "space_backgrounds/spacegen_01.png",
+                        "space_backgrounds/milky_way_01.png",
+                        "space_backgrounds/ez_space_lite_01.png",
+                        "space_backgrounds/meyespace_v1_01.png",
+                        "space_backgrounds/eye_nebula_01.png",
+                        "space_backgrounds/deep_sky_01.png",
+                        "space_backgrounds/space_nebula_01.png",
+                        "space_backgrounds/Background-1.png",
+                        "space_backgrounds/Background-2.png",
+                        "space_backgrounds/Background-3.png",
+                        "space_backgrounds/Background-4.png",
+                        "space_backgrounds/parallax-space-backgound.png"};
 
     std::vector<TimedBody> turrets, goals, shots, trails;
     float rotation, angular_speed, turret_radius, goal_radius, fire_speed;
     int collected;
 
-    Body marker(int i) const {
-        return {size - 0.5f - 0.8f * i, size - 0.5f, 0.3f, 0.3f};
-    }
+    Body marker(int i) const { return {size - 0.5f - 0.8f * i, size - 0.5f, 0.3f, 0.3f}; }
 
-    bool occupied(const Body& candidate) const {
+    bool occupied(const Body &candidate) const {
         for (int i = 0; i < target; ++i)
             if (candidate.overlaps(marker(i)))
                 return true;
         for (const auto* group : {&turrets, &goals, &shots, &trails})
-            for (const auto& item : *group)
+            for (const auto &item : *group)
                 if (candidate.overlaps(item.body))
                     return true;
         return false;
@@ -103,19 +105,20 @@ class SafeZone : public Game {
                 continue;
             const float lane = (i + 0.5f) * spacing;
             Body body{horizontal ? start : lane, horizontal ? lane : start, turret_radius, turret_radius,
-                      horizontal ? speed : 0, horizontal ? 0 : speed};
+                      horizontal ? speed : 0,    horizontal ? 0 : speed};
             turrets.push_back({body, 0, angle});
         }
         goals.push_back({spawn_position(goal_radius, true)});
     }
 
-    void shoot(const TimedBody& source) {
+    void shoot(const TimedBody &source) {
         const float dx = std::cos(source.angle), dy = std::sin(source.angle);
         const float offset = 1.5f + (tick % 6) / 3.0f;
         const bool horizontal = std::abs(dx) > 0.5f;
-        shots.push_back({{source.body.x + dx * offset, source.body.y + dy * offset,
-                          horizontal ? 1.0f : 0.2f, horizontal ? 0.2f : 1.0f,
-                          fire_speed * dx, fire_speed * dy}, 0, pi - source.angle});
+        shots.push_back({{source.body.x + dx * offset, source.body.y + dy * offset, horizontal ? 1.0f : 0.2f,
+                          horizontal ? 0.2f : 1.0f, fire_speed * dx, fire_speed * dy},
+                         0,
+                         pi - source.angle});
     }
 
     void steer(int action) {
@@ -127,8 +130,8 @@ class SafeZone : public Game {
             acceleration *= 0.33f;
         if (acceleration > 0) {
             const float r = player.rx;
-            trails.push_back({{player.x - r * std::cos(theta), player.y - r * std::sin(theta),
-                               r / 2, r / 2}, 0, -theta - pi / 2});
+            trails.push_back(
+                {{player.x - r * std::cos(theta), player.y - r * std::sin(theta), r / 2, r / 2}, 0, -theta - pi / 2});
         }
         const float dx = acceleration * std::cos(theta), dy = acceleration * std::sin(theta);
         player.vx = 0.9f * (player.vx + 0.09f * dx);
@@ -142,24 +145,24 @@ class SafeZone : public Game {
     Transition step(int action) override {
         steer(action);
         Transition result;
-        update_and_discard(trails, [&](TimedBody& item) {
+        update_and_discard(trails, [&](TimedBody &item) {
             item.body.rx *= 1.25f;
             item.body.ry *= 1.25f;
             return ++item.age > 4 || item.body.outside(size);
         });
-        update_and_discard(turrets, [&](TimedBody& item) {
+        update_and_discard(turrets, [&](TimedBody &item) {
             item.body.advance();
             if (player.overlaps(item.body))
                 result.terminal = true;
             return ++item.age > 50;
         });
-        update_and_discard(shots, [&](TimedBody& shot) {
+        update_and_discard(shots, [&](TimedBody &shot) {
             shot.body.advance();
             if (player.overlaps(shot.body))
                 result.terminal = true;
             return shot.body.outside(size);
         });
-        update_and_discard(goals, [&](TimedBody& item) {
+        update_and_discard(goals, [&](TimedBody &item) {
             if (player.overlaps(item.body)) {
                 result.reward += 1;
                 if (++collected == target) {
@@ -175,30 +178,30 @@ class SafeZone : public Game {
         if (phase == spawn_time) {
             wave();
         } else if (phase >= fire_time) {
-            for (const auto& item : turrets)
+            for (const auto &item : turrets)
                 shoot(item);
         } else if (phase >= stop_time) {
-            for (auto& item : turrets)
+            for (auto &item : turrets)
                 item.body.vx = item.body.vy = 0;
         }
-        for (auto& item : goals)
+        for (auto &item : goals)
             item.body.rx = item.body.ry = goal_radius * (1 + 0.1f * std::cos(float(tick)));
         return result;
     }
 
-    void draw(const Canvas& canvas) const override {
+    void draw(const Canvas &canvas) const override {
         canvas.background(skies[background], background_offset);
-        for (const auto& item : turrets)
+        for (const auto &item : turrets)
             canvas.draw(turret, item.body, pi / 2 - item.angle);
-        for (const auto& item : goals)
+        for (const auto &item : goals)
             canvas.draw(goal, item.body);
-        for (const auto& item : shots) {
+        for (const auto &item : shots) {
             Body body = item.body;
             if (body.ry > body.rx)
                 std::swap(body.rx, body.ry);
             canvas.draw(fire[tick % 6], body, item.angle);
         }
-        for (const auto& item : trails)
+        for (const auto &item : trails)
             canvas.draw(exhaust, item.body, item.angle, false, std::pow(0.8f, float(item.age)));
         canvas.draw(ship, player, rotation);
         for (int i = 0; i < collected; ++i)

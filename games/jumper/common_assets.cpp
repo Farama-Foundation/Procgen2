@@ -16,9 +16,7 @@ void Asset_Texture::load(const std::string &name) {
     SDL_DestroySurface(surface);
 }
 
-Asset_Texture::~Asset_Texture() {
-    clear();
-}
+Asset_Texture::~Asset_Texture() { clear(); }
 
 void Asset_Texture::clear() {
     if (window_texture != nullptr)

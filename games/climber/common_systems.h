@@ -10,11 +10,7 @@
 // -------------------- Sprites ---------------------
 //
 // Selector for sprites to render
-enum Sprite_Render_Mode {
-    all,
-    positive_z,
-    negative_z
-};
+enum Sprite_Render_Mode { all, positive_z, negative_z };
 
 // Sprite rendering system
 class System_Sprite_Render : public System {
@@ -25,9 +21,7 @@ public:
     void update(float dt);
     void render(Sprite_Render_Mode mode);
 
-    void reset() {
-        render_entities.clear();
-    }
+    void reset() { render_entities.clear(); }
 };
 
 // Empty mostly, since just need it to collect points for agent system
@@ -58,7 +52,7 @@ public:
 
 // --------------------- Player --------------------
 
-static const std::vector<std::string> agent_themes = { "Blue", "Green", "Grey", "Red" };
+static const std::vector<std::string> agent_themes = {"Blue", "Green", "Grey", "Red"};
 
 class System_Agent : public System {
 private:

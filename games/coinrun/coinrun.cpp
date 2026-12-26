@@ -45,7 +45,9 @@ std::mt19937 rng;
 static RenderTargets targets;
 
 const int sub_steps = 4; // Physics sub-steps
-float dt = 1.0f / sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
+float dt =
+    1.0f /
+    sub_steps; // Not relative to time in seconds, need to do it this way due to the weird way the original procgen works w.r.t. physics
 
 // Systems
 std::shared_ptr<System_Sprite_Render> sprite_render;
@@ -59,62 +61,58 @@ std::shared_ptr<System_Particles> particles;
 System_Tilemap::Config tilemap_config;
 int current_map_theme = 0;
 
-static void apply_distribution_mode() {
-    tilemap_config.easy_mode = (distribution_mode == DIST_EASY);
-}
+static void apply_distribution_mode() { tilemap_config.easy_mode = (distribution_mode == DIST_EASY); }
 
 // Big list of different background images
-std::vector<std::string> background_names {
-    "assets/platform_backgrounds/alien_bg.png",
-    "assets/platform_backgrounds/another_world_bg.png",
-    "assets/platform_backgrounds/back_cave.png",
-    "assets/platform_backgrounds/caverns.png",
-    "assets/platform_backgrounds/cyberpunk_bg.png",
-    "assets/platform_backgrounds/parallax_forest.png",
-    "assets/platform_backgrounds/scifi_bg.png",
-    "assets/platform_backgrounds/scifi2_bg.png",
-    "assets/platform_backgrounds/living_tissue_bg.png",
-    "assets/platform_backgrounds/airadventurelevel1.png",
-    "assets/platform_backgrounds/airadventurelevel2.png",
-    "assets/platform_backgrounds/airadventurelevel3.png",
-    "assets/platform_backgrounds/airadventurelevel4.png",
-    "assets/platform_backgrounds/cave_background.png",
-    "assets/platform_backgrounds/blue_desert.png",
-    "assets/platform_backgrounds/blue_grass.png",
-    "assets/platform_backgrounds/blue_land.png",
-    "assets/platform_backgrounds/blue_shroom.png",
-    "assets/platform_backgrounds/colored_desert.png",
-    "assets/platform_backgrounds/colored_grass.png",
-    "assets/platform_backgrounds/colored_land.png",
-    "assets/platform_backgrounds/colored_shroom.png",
-    "assets/platform_backgrounds/landscape1.png",
-    "assets/platform_backgrounds/landscape2.png",
-    "assets/platform_backgrounds/landscape3.png",
-    "assets/platform_backgrounds/landscape4.png",
-    "assets/platform_backgrounds/battleback1.png",
-    "assets/platform_backgrounds/battleback2.png",
-    "assets/platform_backgrounds/battleback3.png",
-    "assets/platform_backgrounds/battleback4.png",
-    "assets/platform_backgrounds/battleback5.png",
-    "assets/platform_backgrounds/battleback6.png",
-    "assets/platform_backgrounds/battleback7.png",
-    "assets/platform_backgrounds/battleback8.png",
-    "assets/platform_backgrounds/battleback9.png",
-    "assets/platform_backgrounds/battleback10.png",
-    "assets/platform_backgrounds/sunrise.png",
-    "assets/platform_backgrounds_2/beach1.png",
-    "assets/platform_backgrounds_2/beach2.png",
-    "assets/platform_backgrounds_2/beach3.png",
-    "assets/platform_backgrounds_2/beach4.png",
-    "assets/platform_backgrounds_2/fantasy1.png",
-    "assets/platform_backgrounds_2/fantasy2.png",
-    "assets/platform_backgrounds_2/fantasy3.png",
-    "assets/platform_backgrounds_2/fantasy4.png",
-    "assets/platform_backgrounds_2/candy1.png",
-    "assets/platform_backgrounds_2/candy2.png",
-    "assets/platform_backgrounds_2/candy3.png",
-    "assets/platform_backgrounds_2/candy4.png"
-};
+std::vector<std::string> background_names{"assets/platform_backgrounds/alien_bg.png",
+                                          "assets/platform_backgrounds/another_world_bg.png",
+                                          "assets/platform_backgrounds/back_cave.png",
+                                          "assets/platform_backgrounds/caverns.png",
+                                          "assets/platform_backgrounds/cyberpunk_bg.png",
+                                          "assets/platform_backgrounds/parallax_forest.png",
+                                          "assets/platform_backgrounds/scifi_bg.png",
+                                          "assets/platform_backgrounds/scifi2_bg.png",
+                                          "assets/platform_backgrounds/living_tissue_bg.png",
+                                          "assets/platform_backgrounds/airadventurelevel1.png",
+                                          "assets/platform_backgrounds/airadventurelevel2.png",
+                                          "assets/platform_backgrounds/airadventurelevel3.png",
+                                          "assets/platform_backgrounds/airadventurelevel4.png",
+                                          "assets/platform_backgrounds/cave_background.png",
+                                          "assets/platform_backgrounds/blue_desert.png",
+                                          "assets/platform_backgrounds/blue_grass.png",
+                                          "assets/platform_backgrounds/blue_land.png",
+                                          "assets/platform_backgrounds/blue_shroom.png",
+                                          "assets/platform_backgrounds/colored_desert.png",
+                                          "assets/platform_backgrounds/colored_grass.png",
+                                          "assets/platform_backgrounds/colored_land.png",
+                                          "assets/platform_backgrounds/colored_shroom.png",
+                                          "assets/platform_backgrounds/landscape1.png",
+                                          "assets/platform_backgrounds/landscape2.png",
+                                          "assets/platform_backgrounds/landscape3.png",
+                                          "assets/platform_backgrounds/landscape4.png",
+                                          "assets/platform_backgrounds/battleback1.png",
+                                          "assets/platform_backgrounds/battleback2.png",
+                                          "assets/platform_backgrounds/battleback3.png",
+                                          "assets/platform_backgrounds/battleback4.png",
+                                          "assets/platform_backgrounds/battleback5.png",
+                                          "assets/platform_backgrounds/battleback6.png",
+                                          "assets/platform_backgrounds/battleback7.png",
+                                          "assets/platform_backgrounds/battleback8.png",
+                                          "assets/platform_backgrounds/battleback9.png",
+                                          "assets/platform_backgrounds/battleback10.png",
+                                          "assets/platform_backgrounds/sunrise.png",
+                                          "assets/platform_backgrounds_2/beach1.png",
+                                          "assets/platform_backgrounds_2/beach2.png",
+                                          "assets/platform_backgrounds_2/beach3.png",
+                                          "assets/platform_backgrounds_2/beach4.png",
+                                          "assets/platform_backgrounds_2/fantasy1.png",
+                                          "assets/platform_backgrounds_2/fantasy2.png",
+                                          "assets/platform_backgrounds_2/fantasy3.png",
+                                          "assets/platform_backgrounds_2/fantasy4.png",
+                                          "assets/platform_backgrounds_2/candy1.png",
+                                          "assets/platform_backgrounds_2/candy2.png",
+                                          "assets/platform_backgrounds_2/candy3.png",
+                                          "assets/platform_backgrounds_2/candy4.png"};
 
 std::vector<Asset_Texture> background_textures;
 
@@ -127,9 +125,7 @@ int current_agent_theme = 0;
 void render_game(bool is_obs);
 void reset();
 
-int32_t cenv_get_env_version() {
-    return version;
-}
+int32_t cenv_get_env_version() { return version; }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
@@ -153,21 +149,18 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             seed = options[i].value.i;
-        }
-        else if (name == "width") {
+        } else if (name == "width") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_width = options[i].value.i;
-        }
-        else if (name == "height") {
+        } else if (name == "height") {
             assert(options[i].value_type == CENV_VALUE_TYPE_INT);
 
             window_height = options[i].value.i;
         }
     }
-    
-    if (!targets.open("CoinRun", render_mode, window_width, window_height,
-                      obs_width, obs_height, render_data))
+
+    if (!targets.open("CoinRun", render_mode, window_width, window_height, obs_width, obs_height, render_data))
         return -1;
     gr.window_renderer = targets.frame_renderer;
     gr.obs_renderer = targets.obs_renderer;
@@ -181,7 +174,8 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     make_data.observation_spaces[0].value_type = CENV_SPACE_TYPE_BOX;
     make_data.observation_spaces[0].value_buffer_size = 2; // Low and high
 
-    make_data.observation_spaces[0].value_buffer.f = (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
+    make_data.observation_spaces[0].value_buffer.f =
+        (float*)malloc(make_data.observation_spaces[0].value_buffer_size * sizeof(float));
 
     // Low and high
     make_data.observation_spaces[0].value_buffer.f[0] = 0.0f;
@@ -241,7 +235,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
 
     // Tile map setup
     tilemap = c.register_system<System_Tilemap>();
-    Signature tilemap_signature{ 0 }; // Operates on nothing
+    Signature tilemap_signature{0}; // Operates on nothing
     c.set_system_signature<System_Tilemap>(tilemap_signature);
 
     tilemap->init();
@@ -420,15 +414,16 @@ void render_game(bool is_obs) {
     int height = is_obs ? obs_height : window_height;
 
     gr.camera_scale = game_zoom * static_cast<float>(width) / static_cast<float>(obs_width);
-    gr.camera_size = Vector2{ static_cast<float>(width), static_cast<float>(height) };
+    gr.camera_size = Vector2{static_cast<float>(width), static_cast<float>(height)};
 
     // Draw background image
     Asset_Texture* background = &background_textures[current_background_index];
 
     float background_aspect = static_cast<float>(background->width) / static_cast<float>(background->height);
     float extra_width = background_aspect - 1.0f; // 1 for game world aspect, which is 64x64 tiles
-    
-    gr.render_texture(background, Vector2{ -current_background_offset_x * extra_width, 0.0f }, 64.0f * unit_to_pixels / background->height);
+
+    gr.render_texture(background, Vector2{-current_background_offset_x * extra_width, 0.0f},
+                      64.0f * unit_to_pixels / background->height);
 
     sprite_render->render(negative_z);
     tilemap->render(current_map_theme);
@@ -462,14 +457,14 @@ void reset() {
     // Spawn the player (agent)
     Entity e = c.create_entity();
 
-    Vector2 pos{ 1.5f, tilemap->get_height() - 1 - 1.0f };
+    Vector2 pos{1.5f, tilemap->get_height() - 1 - 1.0f};
 
     // Match the tracking camera before the first observation of the episode.
     gr.camera_position.x = pos.x * unit_to_pixels;
     gr.camera_position.y = (pos.y - 0.5f) * unit_to_pixels;
 
-    c.add_component(e, Component_Transform{ .position{ pos } });
-    c.add_component(e, Component_Collision{ .bounds{ -0.5f, -1.0f, 1.0f, 1.0f } });
+    c.add_component(e, Component_Transform{.position{pos}});
+    c.add_component(e, Component_Collision{.bounds{-0.5f, -1.0f, 1.0f, 1.0f}});
     c.add_component(e, Component_Dynamics{});
     c.add_component(e, Component_Agent{});
 
