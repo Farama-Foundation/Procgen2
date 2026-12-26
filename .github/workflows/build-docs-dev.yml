@@ -1,8 +1,8 @@
-name: Deploy Docs
+name: Update development docs preview
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+
+concurrency: procgen2-versioned-docs
 
 permissions:
   contents: write
@@ -13,9 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-            python-version: '3.13'
+          python-version: '3.13'
 
       - name: Install docs dependencies
         run: pip install -r docs/requirements.txt
@@ -40,6 +43,7 @@ jobs:
       - name: Upload to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:
+          branch: gh-pages
           folder: _build
           target-folder: main
           clean: false

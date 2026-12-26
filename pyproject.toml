@@ -28,7 +28,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://procgen2.farama.org/"
-Documentation = "https://procgen2.farama.org/main/"
+Documentation = "https://procgen2.farama.org/"
 Repository = "https://github.com/Farama-Foundation/Procgen2"
 Issues = "https://github.com/Farama-Foundation/Procgen2/issues"
 

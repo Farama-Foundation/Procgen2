@@ -3,6 +3,8 @@ name: Docs Versioning
 on:
   push:
     tags: ['v*.*.*', '[0-9]*.*.*']
+  release:
+    types: [published]
   # A tag can precede its PyPI upload, or be created by another workflow.
   schedule:
     - cron: '29 * * * *'
