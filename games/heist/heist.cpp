@@ -1,5 +1,6 @@
 #include "../../cenv/cenv.h"
 #include "../../native/distribution_mode.h"
+#include "../../native/render_buffer.h"
 
 #include <cassert>
 #include <cmath>
@@ -128,7 +129,8 @@ int32_t cenv_get_env_version() { return version; }
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
     distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     if (g_initialized) cenv_close();
-    g_initialized = true;
+    window_width = 512;
+    window_height = 512;
 
     unsigned int seed = (unsigned int)time(nullptr);
     for (int i = 0; i < options_size; i++) {
@@ -137,6 +139,11 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         if (name == "width")  window_width  = options[i].value.i;
         if (name == "height") window_height = options[i].value.i;
     }
+
+    render_data.value_buffer.b = allocate_rgb_frame(window_width, window_height);
+    if (!render_data.value_buffer.b)
+        return -1;
+    g_initialized = true;
 
     make_data.observation_spaces_size = 1;
     make_data.observation_spaces = (cenv_key_value*)malloc(sizeof(cenv_key_value));
@@ -170,7 +177,6 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     render_data.value_buffer_height = window_height;
     render_data.value_buffer_width  = window_width;
     render_data.value_buffer_channels = 3;
-    render_data.value_buffer.b = (uint8_t*)malloc(window_width * window_height * 3);
 
 #if SDL_BYTEORDER == SDL_BIG_ENDIAN
     rmask=0xff000000; gmask=0x00ff0000; bmask=0x0000ff00; amask=0x000000ff;
@@ -260,7 +266,7 @@ void reset_game() {
 
     maze_gen.generate_maze_with_doors(maze_dim, num_keys, rng);
 
-    world_grid.assign(world_dim * world_dim, WALL_OBJ);
+    world_grid.assign(static_cast<std::size_t>(world_dim) * world_dim, WALL_OBJ);
     int off_x = randn(world_dim - maze_dim + 1);
     int off_y = randn(world_dim - maze_dim + 1);
 

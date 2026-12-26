@@ -1,6 +1,7 @@
 #include "maze_gen.h"
 
 #include <algorithm>
+#include <cstddef>
 
 struct Wall {
     int x1, y1, x2, y2;
@@ -92,10 +93,11 @@ std::vector<int> MazeGen::filter_cells(int type) const {
 void MazeGen::generate_maze(int dim, std::mt19937& rng) {
     maze_dim = dim;
     array_dim = maze_dim + 2;
-    cell_sets.assign(array_dim * array_dim, {});
-    cell_sets_idxs.assign(array_dim * array_dim, 0);
-    free_cells.assign(array_dim * array_dim, 0);
-    grid.assign(array_dim * array_dim, WALL_OBJ);
+    const std::size_t cell_count = static_cast<std::size_t>(array_dim) * array_dim;
+    cell_sets.assign(cell_count, {});
+    cell_sets_idxs.assign(cell_count, 0);
+    free_cells.assign(cell_count, 0);
+    grid.assign(cell_count, WALL_OBJ);
 
     set(MAZE_OFFSET, MAZE_OFFSET, SPACE);
 

@@ -36,3 +36,9 @@ def test_memory_view():
             obs, _ = env.reset(seed=42, options={"distribution_mode": mode})
             frames.add(obs["screen"].tobytes())
         assert len(frames) == 2
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 64), (64, -1), (65536, 65536)])
+def test_invalid_frame_size(width, height):
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make(ENV_ID, width=width, height=height)
