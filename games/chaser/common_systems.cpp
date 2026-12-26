@@ -3,6 +3,8 @@
 #include "tilemap.h"
 
 #include "helpers.h"
+
+#include <cmath>
 #include <iostream>
 
 void System_Sprite_Render::update(float dt) {
@@ -165,8 +167,8 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
             }
 
             bool at_junction =
-                std::max(abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)),
-                         abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f))) < speed * dt;
+                std::max(std::abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)),
+                         std::abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f))) < speed * dt;
 
             // If not moving or at a junction
             if ((dynamics.velocity.x == 0.0f && dynamics.velocity.y == 0.0f) || at_junction) {
@@ -210,8 +212,8 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
                     for (int i = 0; i < dir_possibilities.size(); i++) {
                         if (dir_possibilities[i]) {
                             float manhattan_dist =
-                                abs(transform.position.x + directions[i].x - agent_transform.position.x) +
-                                abs(transform.position.y + directions[i].y - agent_transform.position.y);
+                                std::abs(transform.position.x + directions[i].x - agent_transform.position.x) +
+                                std::abs(transform.position.y + directions[i].y - agent_transform.position.y);
 
                             // Run away when eat timer is active
                             if (eat_timer > 0.0f)
@@ -346,7 +348,7 @@ bool System_Agent::update(float dt, int action) {
 
         // If can change velocity to the next velocity (within some error), do so
         if (agent.next_velocity.x > 0.0f) {
-            if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1,
                                           tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
@@ -356,7 +358,7 @@ bool System_Agent::update(float dt, int action) {
                 }
             }
         } else if (agent.next_velocity.x < 0.0f) {
-            if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1,
                                           tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
@@ -368,7 +370,7 @@ bool System_Agent::update(float dt, int action) {
         }
 
         if (agent.next_velocity.y > 0.0f) {
-            if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
                                           tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1));
 
@@ -378,7 +380,7 @@ bool System_Agent::update(float dt, int action) {
                 }
             }
         } else if (agent.next_velocity.y < 0.0f) {
-            if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
                                           tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1));
 
@@ -391,7 +393,7 @@ bool System_Agent::update(float dt, int action) {
 
         // Collisions
         if (dynamics.velocity.x < 0.0f) {
-            if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) - 1,
                                           tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
@@ -401,7 +403,7 @@ bool System_Agent::update(float dt, int action) {
                 }
             }
         } else if (dynamics.velocity.x > 0.0f) {
-            if (abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.x - (static_cast<int>(transform.position.x) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x) + 1,
                                           tilemap->get_height() - 1 - static_cast<int>(transform.position.y));
 
@@ -413,7 +415,7 @@ bool System_Agent::update(float dt, int action) {
         }
 
         if (dynamics.velocity.y < 0.0f) {
-            if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
                                           tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) - 1));
 
@@ -423,7 +425,7 @@ bool System_Agent::update(float dt, int action) {
                 }
             }
         } else if (dynamics.velocity.y > 0.0f) {
-            if (abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
+            if (std::abs(transform.position.y - (static_cast<int>(transform.position.y) + 0.5f)) <= speed * dt) {
                 Tile_ID id = tilemap->get(static_cast<int>(transform.position.x),
                                           tilemap->get_height() - 1 - (static_cast<int>(transform.position.y) + 1));
 

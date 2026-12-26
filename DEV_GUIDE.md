@@ -64,6 +64,12 @@ SDL_VIDEO_DRIVER=dummy python -m pytest
 The suite checks the Gymnasium API, seeded resets, RGB rendering and two independent
 instances of each game in a synchronous vector environment.
 
+When replaying older Linux builds, note that some compilers selected integer
+`abs` for floating-point distances and speeds. Chaser now keeps fractional
+distances when turning and choosing enemy directions. Jumper uses the full
+horizontal speed for its particle effect. Seeded paths in Chaser and rendered
+frames in Jumper can differ from builds that truncated these values.
+
 ### Running with sanitizers on Linux
 
 The [Linux Clang job](.github/workflows/run-pytest.yml) runs this suite with

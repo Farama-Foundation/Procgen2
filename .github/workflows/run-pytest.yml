@@ -91,7 +91,9 @@ jobs:
         env:
           CC: clang
           CXX: clang++
-          CXXFLAGS: -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+          CXXFLAGS: >-
+            -O1 -fno-omit-frame-pointer -fsanitize=address,undefined
+            -fno-sanitize-recover=all -Werror=absolute-value
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
           cmake --build build --parallel 4
