@@ -12,14 +12,25 @@ Registration happens automatically on import:
 
 import os
 import sys
+from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING, Any
 
 import gymnasium as gym
 import numpy as np
+from farama_notifications import notifications
 from gymnasium.utils.ezpickle import EzPickle
 
 if TYPE_CHECKING:
     from cenv import CEnv
+
+try:
+    __version__ = version("procgen2")
+except PackageNotFoundError:
+    # A source checkout can be imported before the editable install.
+    __version__ = "unknown"
+
+if message := notifications.get("procgen2", {}).get(__version__):
+    print(message, file=sys.stderr)
 
 # Resolve the shared-library path relative to this file's location.
 # The library is expected at games/<name>/build/lib<Name>.<ext>

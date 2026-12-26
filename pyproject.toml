@@ -16,6 +16,7 @@ requires-python = ">=3.11"
 # Runtime Python dependencies only — the C++ shared libraries must be built
 # separately (see 'Building the games' below).
 dependencies = [
+    "farama-notifications>=0.0.1",
     "gymnasium>=1.0.0",
     "numpy>=2.1",
 ]
