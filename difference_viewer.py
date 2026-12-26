@@ -1,17 +1,19 @@
+"""Compare Chaser frames from Procgen and Procgen2 with the same inputs."""
+
 import gymnasium as gym
 import numpy as np
-from cenv.cenv import CEnv
+import procgen  # noqa: F401  # Register the original environments.
 import pygame
 import pygame.surfarray
-import procgen
-import time
+
+from cenv.cenv import CEnv
 
 env_original = gym.make("procgen:procgen-chaser-v0", render_mode="rgb_array")
 
 env = CEnv("games/chaser/build/libChaser.so", render_mode="rgb_array")
 
 obs_original = env_original.reset()
-obs, _ = env.reset(options={ "width": 512, "height": 512 })
+obs, _ = env.reset(options={"width": 512, "height": 512})
 
 screen = pygame.display.set_mode((512, 512))
 
@@ -79,9 +81,13 @@ while running:
     if ks[pygame.K_0]:
         surf = pygame.surfarray.make_surface(np.swapaxes(frame_original, 0, 1))
     elif ks[pygame.K_1]:
-        surf = pygame.surfarray.make_surface(np.swapaxes(frame.reshape((512, 512, 3)), 0, 1))
+        surf = pygame.surfarray.make_surface(
+            np.swapaxes(frame.reshape((512, 512, 3)), 0, 1)
+        )
     else:
-        difference_image = (((frame / 255.0 - frame_original / 255.0) * 0.5 + 0.5) * 255.0).astype(np.uint8)
+        difference_image = (
+            ((frame / 255.0 - frame_original / 255.0) * 0.5 + 0.5) * 255.0
+        ).astype(np.uint8)
         surf = pygame.surfarray.make_surface(np.swapaxes(difference_image, 0, 1))
 
     surf = pygame.transform.scale(surf, (512, 512))

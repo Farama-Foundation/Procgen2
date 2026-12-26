@@ -11,9 +11,8 @@ repos:
       - id: detect-private-key
       - id: debug-statements
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.10
+    rev: v0.17.6
     hooks:
       - id: ruff-check
-        args: ["--select=E9,F63,F7,F82"]
+        args: [--fix]
       - id: ruff-format
-        files: ^(procgen2|tests)/

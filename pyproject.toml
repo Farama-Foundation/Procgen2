@@ -81,6 +81,53 @@ before-all = "yum install -y libX11-devel libXext-devel"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.ruff]
+# Honor exclusions even when pre-commit passes files explicitly.
+force-exclude = true
+
+[tool.ruff.format]
+# Keep partial and hand-aligned Python examples in Markdown intact.
+exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # Pyflakes
+    "UP",   # pyupgrade
+    "I",    # isort
+    "D",    # pydocstyle
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "ISC",  # flake8-implicit-str-concat
+    "NPY",  # NumPy
+    "PERF", # Perflint
+    "PGH",  # pygrep-hooks
+    "PIE",  # flake8-pie
+    "RSE",  # flake8-raise
+    "RUF",  # Ruff-specific rules
+    "SIM",  # flake8-simplify
+]
+ignore = [
+    "E501",    # Let the formatter handle line length.
+    "RUF005",  # Unpacking can change tuple and array behavior.
+    "RUF012",  # Gymnasium environments use class-level metadata.
+    "RUF022",  # Allow exports grouped by topic.
+    "PERF401", # Allow explicit loops when constructing lists.
+    "SIM102",  # Nested conditions
+    "SIM105",  # Explicit exception handlers
+    "SIM108",  # Explicit if/else branches
+    "SIM117",  # Nested context managers
+    "SIM118",  # spaces.Dict uses membership to validate samples.
+]
+allowed-confusables = ["×", "–", "α", "γ"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "NPY002"]
+"docs/*" = ["D", "NPY002"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.pyright]
 include = ["procgen2", "cenv", "tests"]
 pythonVersion = "3.11"

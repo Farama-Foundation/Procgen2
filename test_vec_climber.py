@@ -1,26 +1,27 @@
-"""
-Vector-environment smoke test — 16 parallel Climber instances.
+"""Vector-environment smoke test — 16 parallel Climber instances.
 
 Run from the repo root:
     python test_vec_climber.py
 """
 
-import sys
 import os
+import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np
 import gymnasium as gym
-import procgen2  # registers procgen2/Climber-v0
+import numpy as np
 
-NUM_ENVS  = 16
+import procgen2  # noqa: F401  # registers procgen2/Climber-v0
+
+NUM_ENVS = 16
 NUM_STEPS = 200
 
 
 def main():
-    print(f"=== Creating {NUM_ENVS} parallel Climber envs (SyncVectorEnv) ===")
+    """Check independent Climber instances and time asynchronous steps."""
+    print(f"=== Creating {NUM_ENVS} parallel Climber envs (AsyncVectorEnv) ===")
     t0 = time.perf_counter()
     vec = gym.make_vec(
         "procgen2/Climber-v0",
@@ -32,9 +33,9 @@ def main():
     print(f"  action_space      : {vec.action_space}")
 
     # ------------------------------------------------------------------ reset
-    print(f"\n=== reset(seed=0) ===")
-    obs, infos = vec.reset(seed=0)
-    screen = obs["screen"]   # shape (N, 12288)
+    print("\n=== reset(seed=0) ===")
+    obs, _ = vec.reset(seed=0)
+    screen = obs["screen"]  # shape (N, 12288)
     print(f"  batch shape : {screen.shape}  dtype={screen.dtype}")
 
     # Non-zero pixels
@@ -49,16 +50,16 @@ def main():
 
     # ------------------------------------------------------------------ step
     print(f"\n=== {NUM_STEPS} vectorised steps ===")
-    total_reward   = np.zeros(NUM_ENVS)
-    episodes_done  = np.zeros(NUM_ENVS, dtype=int)
+    total_reward = np.zeros(NUM_ENVS)
+    episodes_done = np.zeros(NUM_ENVS, dtype=int)
     positive_reward = False
 
     t1 = time.perf_counter()
     for _ in range(NUM_STEPS):
         actions = vec.action_space.sample()
-        obs, rewards, terminated, truncated, infos = vec.step(actions)
-        total_reward   += rewards
-        episodes_done  += (terminated | truncated).astype(int)
+        _, rewards, terminated, truncated, _ = vec.step(actions)
+        total_reward += rewards
+        episodes_done += (terminated | truncated).astype(int)
         if rewards.max() > 0:
             positive_reward = True
 
@@ -66,7 +67,7 @@ def main():
     sps = NUM_ENVS * NUM_STEPS / elapsed
 
     print(f"  Elapsed         : {elapsed:.2f}s")
-    print(f"  Steps/s (total) : {sps:,.0f}  ({sps/NUM_ENVS:,.0f} per env)")
+    print(f"  Steps/s (total) : {sps:,.0f}  ({sps / NUM_ENVS:,.0f} per env)")
     print(f"  Episodes done   : {episodes_done.tolist()}")
     print(f"  Total reward    : {total_reward.tolist()}")
     print(f"  Got pos reward? : {positive_reward}")

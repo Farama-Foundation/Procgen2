@@ -1,25 +1,26 @@
-"""
-Vector-environment smoke test — 16 parallel CoinRun instances.
+"""Vector-environment smoke test — 16 parallel CoinRun instances.
 
 Run from the repo root:
     python test_vec_coinrun.py
 """
 
-import sys
 import os
+import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np
 import gymnasium as gym
-import procgen2  # registers procgen2/CoinRun-v0
+import numpy as np
 
-NUM_ENVS  = 16
+import procgen2  # noqa: F401  # registers procgen2/CoinRun-v0
+
+NUM_ENVS = 16
 NUM_STEPS = 200
 
 
 def main():
+    """Check independent CoinRun instances, step throughput, and rendering."""
     print(f"=== Creating {NUM_ENVS} parallel CoinRun envs (SyncVectorEnv) ===")
     t0 = time.perf_counter()
     vec = gym.make_vec(
@@ -34,9 +35,9 @@ def main():
     print(f"action_space      : {vec.action_space}")
 
     # ------------------------------------------------------------------ reset
-    print(f"\n=== reset(seed=0) ===")
-    obs, infos = vec.reset(seed=0)
-    screen = obs["screen"]          # shape (N, 12288)
+    print("\n=== reset(seed=0) ===")
+    obs, _ = vec.reset(seed=0)
+    screen = obs["screen"]  # shape (N, 12288)
     print(f"  screen batch shape : {screen.shape}  dtype={screen.dtype}")
 
     # Each env gets a different RNG seed → screens must NOT all be identical
@@ -53,9 +54,9 @@ def main():
     episodes_done = np.zeros(NUM_ENVS, dtype=int)
 
     t1 = time.perf_counter()
-    for step in range(NUM_STEPS):
+    for _ in range(NUM_STEPS):
         actions = vec.action_space.sample()
-        obs, rewards, terminated, truncated, infos = vec.step(actions)
+        _, rewards, terminated, truncated, _ = vec.step(actions)
         total_reward += rewards
         episodes_done += (terminated | truncated).astype(int)
 
