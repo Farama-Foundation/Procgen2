@@ -1,7 +1,7 @@
 # Development Guide
 
 This guide serves to help describe how to implement a game for ProcGen2. For a guide on just CEnv, see its corresponding [usage guide](./cenv/USAGE_GUIDE.md).
-Due to CEnv, ProcGen2 games can be developed mostly independently. However, for readability and maintainibility, we prefer if games are implemented in a similar manner.
+Due to CEnv, ProcGen2 games can be developed mostly independently. However, for readability and maintainability, we prefer if games are implemented in a similar manner.
 The [coinrun](./games/coinrun/) environment should be roughly mimicked in terms of systems, programming language (C++), and programming style. The following describes some systems that exist in coinrun to aid implementation in other games (when appropriate).
 
 ## Compiling
@@ -47,7 +47,7 @@ Coinrun uses an Entity Component System (ECS) to help simplify game logic. The E
 Please give it a read if you are unfamiliar with the basic concepts of ECS.
 
 In coinrun, most components are implemented in [common_components.h](./games/coinrun/common_components.h). As is expected in ECS, components are data-only structures.
-Most systems are implemented in [common_systems.h](./games/coinrun/common_systems.h) and [common_systems.cpp](./games/coinrun/common_systems.h). Included are systems for controlling mobs (enemies), the agent/player, particles, etc.
+Most systems are implemented in [common_systems.h](./games/coinrun/common_systems.h) and [common_systems.cpp](./games/coinrun/common_systems.cpp). Included are systems for controlling mobs (enemies), the agent/player, particles, etc.
 The tilemap system is implemented in its own files though, [tilemap.h](./games/coinrun/tilemap.h) and [tilemap.cpp](./games/coinrun/tilemap.cpp).
 
 [coinrun.cpp](./games/coinrun/coinrun.cpp) contains the implementation of the CEnv interface but also registers ECS components and sets up ECS systems.

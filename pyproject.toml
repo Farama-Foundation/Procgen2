@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 # ---------------------------------------------------------------------------
@@ -8,17 +8,31 @@ build-backend = "setuptools.build_meta"
 [project]
 name            = "procgen2"
 version         = "0.1.0"
-description     = "Gymnasium-compatible ProcGen2 environments (Farama Foundation)"
+description     = "Fast and procedurally generated side-scroller-game-like graphical environments (formerly Procgen)"
 readme          = "README.md"
-license         = { text = "MIT" }
+license         = "MIT"
 requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 
 # Runtime Python dependencies only — the C++ shared libraries must be built
-# separately (see 'Building the games' below).
+# separately (see docs/development.md).
 dependencies = [
+    "farama-notifications>=0.0.1",
     "gymnasium>=1.0.0",
     "numpy>=2.1",
 ]
+
+[project.urls]
+Homepage = "https://procgen2.farama.org/"
+Documentation = "https://procgen2.farama.org/main/"
+Repository = "https://github.com/Farama-Foundation/Procgen2"
+Issues = "https://github.com/Farama-Foundation/Procgen2/issues"
 
 [project.optional-dependencies]
 # Extras for interactive rendering / debugging
@@ -29,6 +43,7 @@ viewer = [
 dev = [
     "procgen2[viewer]",
     "pytest>=8.0",
+    "pyright",
 ]
 
 # ---------------------------------------------------------------------------
@@ -40,51 +55,9 @@ where   = ["."]
 include = ["procgen2*", "cenv*"]
 exclude = ["games*", "assets*", "*.egg-info"]
 
-# ---------------------------------------------------------------------------
-# How to use
-# ---------------------------------------------------------------------------
-# PREREQUISITES (install once, outside the venv):
-#
-#   macOS (Apple Silicon or Intel — auto-detected):
-#     brew install cmake sdl3 sdl3_image
-#
-#   Ubuntu 24.04 / Debian 13+ / Fedora 39+:
-#     sudo apt install cmake libsdl3-dev libsdl3-image-dev   # apt-based
-#     sudo dnf install cmake SDL3-devel SDL3_image-devel      # dnf-based
-#
-#   Older Linux (SDL3 not yet in repos — build from source):
-#     See cmake/ProcGen2Platform.cmake for notes, or
-#     https://github.com/libsdl-org/SDL / SDL_image release-3.x tags
-#
-# BUILD THE GAME LIBRARIES (run from the repo root):
-#
-#   # CoinRun (reference implementation — required)
-#   cmake -S games/coinrun -B games/coinrun/build -DCMAKE_BUILD_TYPE=Release
-#   cmake --build games/coinrun/build --parallel
-#
-#   # Other games follow the same pattern, e.g.:
-#   cmake -S games/chaser -B games/chaser/build -DCMAKE_BUILD_TYPE=Release
-#   cmake --build games/chaser/build --parallel
-#
-# INSTALL INTO A VENV:
-#
-#   python -m venv .venv
-#   source .venv/bin/activate          # Windows: .venv\Scripts\activate
-#   pip install -e ".[dev]"            # editable install with dev extras
-#
-# QUICK SMOKE TEST:
-#
-#   python test_coinrun.py
-#
-# GYMNASIUM CHECK:
-#
-#   python -c "
-#   import procgen2, gymnasium as gym
-#   from gymnasium.utils.env_checker import check_env
-#   env = gym.make('procgen2/CoinRun-v0', disable_env_checker=True)
-#   check_env(env.unwrapped, skip_render_check=True)
-#   print('All good!')
-#   "
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["procgen2", "cenv", "tests"]
+pythonVersion = "3.11"

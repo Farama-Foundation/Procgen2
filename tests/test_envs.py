@@ -1,3 +1,5 @@
+import pickle
+
 import gymnasium as gym
 import numpy as np
 import pytest
@@ -32,7 +34,7 @@ def test_gymnasium_api(env_id):
         initial_screen = obs["screen"].copy()
         obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
         assert env.observation_space.contains(obs)
-        assert np.isfinite(reward)
+        assert np.isfinite(float(reward))
         assert isinstance(terminated, bool)
         assert isinstance(truncated, bool)
         assert isinstance(info, dict)
@@ -44,6 +46,7 @@ def test_render(env_id):
     with gym.make(env_id, render_mode="single_rgb_array") as env:
         env.reset(seed=42)
         frame = env.render()
+        assert isinstance(frame, np.ndarray)
         assert frame.ndim == 3 and frame.shape[2] == 3
         assert frame.dtype == np.uint8
         assert frame.any()
@@ -60,3 +63,31 @@ def test_vector_env(env_id):
         assert rewards.shape == terminated.shape == truncated.shape == (2,)
     finally:
         env.close()
+
+
+def test_closed_environment():
+    game = gym.make("procgen2/CoinRun-v0", render_mode="single_rgb_array").unwrapped
+    game.close()
+    game.close()  # Closing twice must be safe.
+    with pytest.raises(gym.error.ClosedEnvironmentError):
+        game.reset()
+    with pytest.raises(gym.error.ClosedEnvironmentError):
+        game.step(game.action_space.sample())
+    with pytest.raises(gym.error.ClosedEnvironmentError):
+        game.render()
+
+
+def test_reconstructed_environment(env_id):
+    """Replay a seeded trajectory in an independent copy of the game."""
+    with gym.make(env_id, render_mode="single_rgb_array") as env:
+        game = env.unwrapped
+        with pickle.loads(pickle.dumps(game)) as copy:
+            assert copy.render_mode == game.render_mode
+            np.testing.assert_equal(game.reset(seed=49), copy.reset(seed=49))
+            game.action_space.seed(29)
+            for _ in range(10):
+                action = game.action_space.sample()
+                transition = game.step(action)
+                np.testing.assert_equal(transition, copy.step(action))
+                if transition[2] or transition[3]:
+                    break

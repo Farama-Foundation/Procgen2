@@ -57,7 +57,11 @@ markdown_uri_doc_suffix = ".md"
 
 def add_agent_links(app, pagename, templatename, context, doctree):
     """Canonical URLs point to the latest release, Markdown stays in this version."""
-    if app.builder.name != "dirhtml" or pagename == "404":
+    if app.builder.name != "dirhtml":
+        return
+    if pagename == "404":
+        # The deployment workflows move 404/index.html to the site root.
+        context["pageurl"] = site_url + "404.html"
         return
 
     context["pageurl"] = site_url + app.builder.get_target_uri(pagename)
