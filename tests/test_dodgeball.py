@@ -1,0 +1,35 @@
+import gymnasium as gym
+import numpy as np
+import pytest
+
+import procgen2  # noqa: F401
+
+ENV_ID = "procgen2/Dodgeball-v0"
+
+
+def test_dodgeball_modes():
+    assert gym.spec(ENV_ID).max_episode_steps == 1000
+    with gym.make(ENV_ID, distribution_mode="EASY") as env:
+        easy, _ = env.reset(seed=42)
+        for mode in ("hard", "extreme", "memory", 0):
+            obs, _ = env.reset(seed=42, options={"distribution_mode": mode})
+            assert env.observation_space.contains(obs)
+            transition = env.step({"action": np.array([7])})
+            assert env.observation_space.contains(transition[0])
+            assert np.isfinite(transition[1])
+            np.testing.assert_equal(env.reset(seed=42)[0], obs)
+            if mode == 0:
+                np.testing.assert_equal(easy, obs)
+            elif mode == "hard":
+                assert not np.array_equal(easy["screen"], obs["screen"])
+        with pytest.raises(ValueError, match="does not support exploration"):
+            env.reset(options={"distribution_mode": "exploration"})
+
+
+def test_arena_sizes():
+    with gym.make(ENV_ID) as env:
+        frames = set()
+        for mode in ("easy", "hard", "extreme", "memory"):
+            obs, _ = env.reset(seed=42, options={"distribution_mode": mode})
+            frames.add(obs["screen"].tobytes())
+        assert len(frames) == 4
