@@ -77,7 +77,7 @@ class Caterpillar : public Game {
         const int px = 1 + random_index(dimension - 1);
         const int py = 1 + random_index(player_rows - 1);
         player = {px + 0.5f, py + 0.5f, 0.4f * ships[0].aspect, 0.4f};
-        health.assign(dimension * dimension, 0);
+        health.assign(static_cast<std::size_t>(dimension) * dimension, 0);
         const int attempts = 5 + random_index((easy ? 24 : 64) - 4);
         for (int i = 0; i < attempts; ++i) {
             const int x = random_index(dimension);
