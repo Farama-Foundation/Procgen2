@@ -29,7 +29,7 @@ def test_modes_and_original_default(game):
             screens[mode] = obs["screen"].copy()
             obs, reward, _, _, _ = env.step({"action": np.array([4])})
             assert env.observation_space.contains(obs)
-            assert np.isfinite(reward)
+            assert np.isfinite(float(reward))
             numeric, _ = env.reset(seed=42, options={"distribution_mode": code})
             np.testing.assert_array_equal(numeric["screen"], screens[mode])
             np.testing.assert_equal(env.reset(seed=42)[0], numeric)
