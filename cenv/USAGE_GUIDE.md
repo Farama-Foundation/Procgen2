@@ -39,7 +39,7 @@ The CEnv interface can be seen in the included [cenv.h](./cenv.h) file. An examp
     * cenv_make: Makes the environment (initialization). Should initialize make_data, reset_data, step_data, render_data. Returns an error code (0 = no error).
     * cenv_reset: Resets the environment and updates reset_data. Returns an error code (0 = no error).
     * cenv_step: Steps the environment, and updates step_data. Returns an error code (0 = no error).
-    * cenv_render: Updates render_data with the current rendered frame.
+    * cenv_render: Presents a frame to a window or writes it to render_data.
     * cenv_close: Closes the environment, allowing your library to perform any cleanup needed.
 
     These must match the signatures in [cenv.h](./cenv.h).
@@ -73,7 +73,7 @@ Create a .c/.cpp file and include cenv.h. Define the above global structures and
     * Parse the render_mode C-string, and array of options (passed as a pointer and a size). An option contains a "key" (a name) and a "value" (value of the option). These can have different types, so use the unions as described above.
 - In cenv_reset, reset the environment and update the reset_data to contain the starting observation as will as additional optional info.
 - In cenv_step, step the environment and fill out the appropriate fields in step_data (observation, reward, termination, truncation, info).
-- In cenv_render, render the environment for display. Fill out render_data to do this.
+- In `cenv_render`, write the RGB frame to `render_data` for `"rgb_array"` or its alias `"single_rgb_array"`. For `"human"`, present the frame in the SDL window and leave the image pointer null. The Python binding calls `cenv_render` after each reset and step in human mode. Direct C callers should call it themselves.
 - In cenv_close, deallocate anything allocated in cenv_make and anything additional. **All allocations and deallocations are your own!**
 
 Compile your code to produce a .so/.dylib/.dll (depending on your OS), using whatever build system your prefer (we used CMake). Your environment can then be used as shown in [test_env.py](./test_env.py).

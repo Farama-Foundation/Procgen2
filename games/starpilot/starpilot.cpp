@@ -27,8 +27,6 @@ cenv_render_data render_data;
 cenv_key_value observation;
 
 static bool g_initialized = false;
-static bool g_human_mode  = false;
-static SDL_Window* sdl_window = nullptr;
 
 // ---------------------- Game Constants ----------------------
 
@@ -140,12 +138,7 @@ std::vector<Asset_Texture> bg_textures;
 
 std::mt19937 rng;
 
-SDL_Surface* window_target = nullptr;
-SDL_Surface* obs_target    = nullptr;
-SDL_Renderer* window_renderer = nullptr;
-SDL_Renderer* obs_renderer    = nullptr;
-
-uint32_t rmask, gmask, bmask, amask;
+static RenderTargets targets;
 
 // Player
 float player_x, player_y;
@@ -312,10 +305,11 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         if (name == "height") { window_height = options[i].value.i; }
     }
 
-    // ---- CEnv buffers ----
-    render_data.value_buffer.b = allocate_rgb_frame(window_width, window_height);
-    if (!render_data.value_buffer.b)
+    if (!targets.open("StarPilot", render_mode, window_width, window_height,
+                      obs_width, obs_height, render_data))
         return -1;
+    gr.window_renderer = targets.frame_renderer;
+    gr.obs_renderer = targets.obs_renderer;
     g_initialized = true;
 
     make_data.observation_spaces_size = 1;
@@ -347,40 +341,6 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     step_data.reward.f = 0.f;
     step_data.terminated = false; step_data.truncated = false;
     step_data.infos_size = 0;     step_data.infos = nullptr;
-
-    render_data.value_type = CENV_VALUE_TYPE_BYTE;
-    render_data.value_buffer_height   = window_height;
-    render_data.value_buffer_width    = window_width;
-    render_data.value_buffer_channels = 3;
-
-    // ---- SDL ----
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-    rmask=0xff000000; gmask=0x00ff0000; bmask=0x0000ff00; amask=0x000000ff;
-#else
-    rmask=0x000000ff; gmask=0x0000ff00; bmask=0x00ff0000; amask=0xff000000;
-#endif
-
-    SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
-
-    std::string render_mode_str(render_mode ? render_mode : "");
-    g_human_mode = (render_mode_str == "human");
-
-    SDL_Init(SDL_INIT_VIDEO);
-
-    if (g_human_mode) {
-        sdl_window    = SDL_CreateWindow("StarPilot", window_width, window_height, 0);
-        window_target = SDL_GetWindowSurface(sdl_window);
-    } else {
-        window_target = SDL_CreateSurface(window_width, window_height,
-            SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
-    }
-    obs_target = SDL_CreateSurface(obs_width, obs_height,
-        SDL_GetPixelFormatForMasks(32, rmask, gmask, bmask, amask));
-
-    window_renderer = SDL_CreateSoftwareRenderer(window_target);
-    obs_renderer    = SDL_CreateSoftwareRenderer(obs_target);
-    gr.window_renderer = window_renderer;
-    gr.obs_renderer    = obs_renderer;
 
     // ---- Load assets ----
     rng.seed(seed);
@@ -538,17 +498,7 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         step_data.terminated = true;
         step_data.truncated  = false;
         render_game(true);
-        // copy pixels
-        SDL_LockSurface(obs_target);
-        uint8_t* px = (uint8_t*)obs_target->pixels;
-        for (int x = 0; x < obs_width; x++)
-            for (int y = 0; y < obs_height; y++) {
-                observation.value_buffer.b[0+3*(y+obs_height*x)] = px[0+4*(y+obs_height*x)];
-                observation.value_buffer.b[1+3*(y+obs_height*x)] = px[1+4*(y+obs_height*x)];
-                observation.value_buffer.b[2+3*(y+obs_height*x)] = px[2+4*(y+obs_height*x)];
-            }
-        SDL_UnlockSurface(obs_target);
-        return 0;
+        return targets.read_observation(observation.value_buffer.b);
     }
 
     cur_time++;
@@ -748,18 +698,7 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
     // ---- Render obs ----
     render_game(true);
-
-    SDL_LockSurface(obs_target);
-    uint8_t* px = (uint8_t*)obs_target->pixels;
-    for (int x = 0; x < obs_width; x++)
-        for (int y = 0; y < obs_height; y++) {
-            observation.value_buffer.b[0+3*(y+obs_height*x)] = px[0+4*(y+obs_height*x)];
-            observation.value_buffer.b[1+3*(y+obs_height*x)] = px[1+4*(y+obs_height*x)];
-            observation.value_buffer.b[2+3*(y+obs_height*x)] = px[2+4*(y+obs_height*x)];
-        }
-    SDL_UnlockSurface(obs_target);
-
-    return 0;
+    return targets.read_observation(observation.value_buffer.b);
 }
 
 // ---------------------- Reset ----------------------
@@ -773,18 +712,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
 
     reset_game();
     render_game(true);
-
-    SDL_LockSurface(obs_target);
-    uint8_t* px = (uint8_t*)obs_target->pixels;
-    for (int x = 0; x < obs_width; x++)
-        for (int y = 0; y < obs_height; y++) {
-            observation.value_buffer.b[0+3*(y+obs_height*x)] = px[0+4*(y+obs_height*x)];
-            observation.value_buffer.b[1+3*(y+obs_height*x)] = px[1+4*(y+obs_height*x)];
-            observation.value_buffer.b[2+3*(y+obs_height*x)] = px[2+4*(y+obs_height*x)];
-        }
-    SDL_UnlockSurface(obs_target);
-
-    return 0;
+    return targets.read_observation(observation.value_buffer.b);
 }
 
 // ---------------------- Rendering ----------------------
@@ -882,24 +810,7 @@ void render_game(bool is_obs) {
 
 int32_t cenv_render() {
     render_game(false);
-
-    if (g_human_mode) {
-        SDL_UpdateWindowSurface(sdl_window);
-        SDL_PumpEvents();
-        SDL_Delay(1000 / 15);
-        return 0;
-    }
-
-    SDL_LockSurface(window_target);
-    uint8_t* px = (uint8_t*)window_target->pixels;
-    for (int x = 0; x < window_width; x++)
-        for (int y = 0; y < window_height; y++) {
-            render_data.value_buffer.b[0+3*(y+window_height*x)] = px[0+4*(y+window_height*x)];
-            render_data.value_buffer.b[1+3*(y+window_height*x)] = px[1+4*(y+window_height*x)];
-            render_data.value_buffer.b[2+3*(y+window_height*x)] = px[2+4*(y+window_height*x)];
-        }
-    SDL_UnlockSurface(window_target);
-    return 0;
+    return targets.present(render_data.value_buffer.b);
 }
 
 // ---------------------- Close ----------------------
@@ -924,32 +835,14 @@ void cenv_close() {
     bg_textures.clear();
     manager_texture.clear();
 
-    SDL_DestroyRenderer(window_renderer);
-    window_renderer    = nullptr;
-    gr.window_renderer = nullptr;
-    if (g_human_mode) {
-        SDL_DestroyWindow(sdl_window);
-        sdl_window = nullptr;
-    } else {
-        SDL_DestroySurface(window_target);
-    }
-    window_target = nullptr;
-
-    SDL_DestroyRenderer(obs_renderer);
-    obs_renderer    = nullptr;
-    gr.obs_renderer = nullptr;
-    SDL_DestroySurface(obs_target);
-    obs_target = nullptr;
-
-    SDL_Quit();
+    gr = Renderer{};
+    targets.close(render_data);
 
     free(make_data.observation_spaces[0].value_buffer.f);
     free(make_data.observation_spaces);
     free(make_data.action_spaces[0].value_buffer.i);
     free(make_data.action_spaces);
     free(observation.value_buffer.b);  observation.value_buffer.b = nullptr;
-    free(render_data.value_buffer.b);  render_data.value_buffer.b = nullptr;
 
-    g_human_mode  = false;
     g_initialized = false;
 }

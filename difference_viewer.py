@@ -8,7 +8,7 @@ import time
 
 env_original = gym.make("procgen:procgen-chaser-v0", render_mode="rgb_array")
 
-env = CEnv("games/chaser/build/libChaser.so")
+env = CEnv("games/chaser/build/libChaser.so", render_mode="rgb_array")
 
 obs_original = env_original.reset()
 obs, _ = env.reset(options={ "width": 512, "height": 512 })

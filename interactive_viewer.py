@@ -8,7 +8,11 @@ import time
 width = 512
 height = 512
 
-env = CEnv("build/games/caveflyer/libCaveFlyer.so", options={ "width": width, "height": height })
+env = CEnv(
+    "build/games/caveflyer/libCaveFlyer.so",
+    render_mode="rgb_array",
+    options={"width": width, "height": height},
+)
 
 print(env.observation_space)
 

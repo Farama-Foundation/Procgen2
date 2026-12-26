@@ -160,7 +160,7 @@ def _put_value_buffer(arr: np.ndarray) -> CEnv_Value_Buffer:
 class CEnv(gym.Env):
     """Load one isolated instance of a native game and expose its Gymnasium API."""
 
-    metadata = {"render_modes": ["human", "single_rgb_array"], "render_fps": 15}
+    metadata = {"render_modes": ["human", "rgb_array", "single_rgb_array"], "render_fps": 15}
 
     def __init__(
         self,
@@ -170,6 +170,10 @@ class CEnv(gym.Env):
         *,
         asset_root: str | None = None,
     ) -> None:
+        if render_mode is not None and render_mode not in self.metadata["render_modes"]:
+            raise gym.error.UnsupportedMode(f"Unsupported render_mode {render_mode!r}")
+        self.render_mode = render_mode
+
         # Each CEnv instance needs its own isolated copy of the shared library.
         #
         # On all major platforms dlopen/LoadLibrary de-duplicates by path: if
@@ -179,15 +183,20 @@ class CEnv(gym.Env):
         # fresh address-space slot with independent globals, making SyncVectorEnv
         # with N envs behave correctly without any changes to the C++ code.
         lib_file_path = os.path.abspath(lib_file_path)
-        suffix = os.path.splitext(lib_file_path)[1]   # .dylib / .so / .dll
-        tmp_fd, self._tmp_lib_path = tempfile.mkstemp(suffix=suffix)
-        os.close(tmp_fd)
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        private_lib = os.path.join(self._tmp_dir.name, os.path.basename(lib_file_path))
 
         # Configure the private copy before cenv_make loads the first textures.
         self.lib: CDLL | None = None
         try:
-            shutil.copy2(lib_file_path, self._tmp_lib_path)
-            self.lib = CDLL(self._tmp_lib_path)
+            shutil.copy2(lib_file_path, private_lib)
+            if sys.platform == "darwin":
+                # Keep the wheel's @loader_path dependency next to the copy.
+                # All environments must use the same Cocoa implementation.
+                sdl = os.path.join(os.path.dirname(lib_file_path), "libSDL3.0.dylib")
+                if os.path.isfile(sdl):
+                    os.symlink(sdl, os.path.join(self._tmp_dir.name, os.path.basename(sdl)))
+            self.lib = CDLL(private_lib)
             if asset_root is not None:
                 set_root = getattr(self.lib, "cenv_set_asset_root", None)
                 if set_root is None:
@@ -378,6 +387,8 @@ class CEnv(gym.Env):
 
         if ret != 0:
             raise RuntimeError(f"cenv_step failed with error code {ret}")
+        if self.render_mode == "human":
+            self._render_frame(lib)
 
         # Create observation
         observation = {}
@@ -446,6 +457,8 @@ class CEnv(gym.Env):
         
         if ret != 0:
             raise RuntimeError(f"cenv_reset failed with error code {ret}")
+        if self.render_mode == "human":
+            self._render_frame(lib)
 
         # Create observation
         observation = {}
@@ -472,12 +485,23 @@ class CEnv(gym.Env):
 
         return (observation, info)
 
-    def render(self) -> np.ndarray:
-        """Return a copy of the current frame as a height-by-width-by-channel array."""
-        ret = self._require_open().cenv_render()
+    @staticmethod
+    def _render_frame(lib: CDLL) -> None:
+        ret = lib.cenv_render()
         if ret != 0:
             raise RuntimeError(f"cenv_render failed with error code {ret}")
 
+    def render(self) -> np.ndarray | None:
+        """Return a copy of the RGB frame. Human mode displays on reset and step."""
+        lib = self._require_open()
+        if self.render_mode is None:
+            raise gym.error.Error(
+                "render() requires render_mode='rgb_array' or 'human' at construction."
+            )
+        if self.render_mode == "human":
+            return None
+
+        self._render_frame(lib)
         value_type = self.c_render_data.value_type
         value_buffer_size = self.c_render_data.value_buffer_height * self.c_render_data.value_buffer_width * self.c_render_data.value_buffer_channels
         c_buffer_p = self.c_render_data.value_buffer.b
@@ -501,7 +525,4 @@ class CEnv(gym.Env):
 
             FreeLibrary(lib._handle)
 
-        try:
-            os.unlink(self._tmp_lib_path)
-        except OSError:
-            pass
+        self._tmp_dir.cleanup()

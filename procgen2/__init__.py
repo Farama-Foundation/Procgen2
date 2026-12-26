@@ -15,17 +15,16 @@ import sys
 from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
 from pkgutil import iter_modules
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import gymnasium as gym
 import numpy as np
 from farama_notifications import notifications
 from gymnasium.utils.ezpickle import EzPickle
 
-from . import envs
+from cenv import CEnv
 
-if TYPE_CHECKING:
-    from cenv import CEnv
+from . import envs
 
 try:
     __version__ = version("procgen2")
@@ -64,10 +63,8 @@ def _make_env(
     render_mode: str | None,
     seed: int | None,
     options: dict[str, Any],
-) -> "CEnv":
+) -> CEnv:
     """Shared factory: load library, build CEnv, raise readable error if missing."""
-    from cenv.cenv import CEnv
-
     lib = _lib_path(game_dir, lib_name)
     if not os.path.isdir(os.path.join(_ROOT, "assets")):
         raise FileNotFoundError(f"Missing Procgen2 assets directory under {_ROOT}")
@@ -106,7 +103,7 @@ class _ProcGen2Env(gym.Env, EzPickle):
     additional serialisation logic.
     """
 
-    metadata = {"render_modes": ["human", "single_rgb_array"], "render_fps": 15}
+    metadata = CEnv.metadata
 
     _GAME_DIR: str
     _LIB_NAME: str
@@ -149,8 +146,8 @@ class _ProcGen2Env(gym.Env, EzPickle):
         """Apply an action and return the Gymnasium transition."""
         return self._env.step(action)
 
-    def render(self) -> np.ndarray:
-        """Return the current RGB frame."""
+    def render(self) -> np.ndarray | None:
+        """Return the current RGB frame or None for a human window."""
         return self._env.render()
 
     def close(self) -> None:

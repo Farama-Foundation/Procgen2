@@ -26,6 +26,7 @@ def main():
         "procgen2/CoinRun-v0",
         num_envs=NUM_ENVS,
         vectorization_mode="sync",
+        render_mode="rgb_array",
     )
     print(f"  make_vec took {time.perf_counter() - t0:.2f}s")
 
