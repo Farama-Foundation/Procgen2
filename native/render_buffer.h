@@ -16,6 +16,38 @@ class RenderTargets {
     Uint64 next_frame = 0;
     bool dismissed = false;
 
+    // SDL shuts down *all* software renderers on the last video quit. Private
+    // game libraries may share SDL, so keep our video reference until the last
+    // target closes, including targets created before the first human window.
+    static bool retain_targets(bool human) {
+        const auto props = SDL_GetGlobalProperties();
+        if (!SDL_LockProperties(props))
+            return false;
+        if (human && !SDL_GetBooleanProperty(props, "procgen2.video", false)) {
+            if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+                SDL_UnlockProperties(props);
+                return false;
+            }
+            SDL_SetBooleanProperty(props, "procgen2.video", true);
+        }
+        const auto count = SDL_GetNumberProperty(props, "procgen2.targets", 0);
+        SDL_SetNumberProperty(props, "procgen2.targets", count + 1);
+        SDL_UnlockProperties(props);
+        return true;
+    }
+
+    static void release_targets() {
+        const auto props = SDL_GetGlobalProperties();
+        SDL_LockProperties(props);
+        const auto count = SDL_GetNumberProperty(props, "procgen2.targets", 0) - 1;
+        SDL_SetNumberProperty(props, "procgen2.targets", count);
+        if (count == 0 && SDL_GetBooleanProperty(props, "procgen2.video", false)) {
+            SDL_ClearProperty(props, "procgen2.video");
+            SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        }
+        SDL_UnlockProperties(props);
+    }
+
     static int copy_rgb(SDL_Surface* src, uint8_t* dst) {
         return SDL_ConvertPixels(src->w, src->h, src->format, src->pixels, src->pitch,
                                  SDL_PIXELFORMAT_RGB24, dst, src->w * 3) ? 0 : -1;
@@ -42,18 +74,21 @@ public:
 
         // Software surfaces don't need a video driver. In particular, never
         // force a global offscreen driver on a later human environment.
-        if (mode && std::strcmp(mode, "human") == 0) {
-            if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
-                return false;
+        const bool human = mode && std::strcmp(mode, "human") == 0;
+        if (!retain_targets(human))
+            return false;
+        if (human) {
             window = SDL_CreateWindow(title, width, height, 0);
             if (!window) {
-                SDL_QuitSubSystem(SDL_INIT_VIDEO);
+                release_targets();
                 return false;
             }
         } else {
             data.value_buffer.b = static_cast<uint8_t*>(std::malloc(size_t(width) * height * 3));
-            if (!data.value_buffer.b)
+            if (!data.value_buffer.b) {
+                release_targets();
                 return false;
+            }
         }
 
         frame = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
@@ -110,10 +145,9 @@ public:
             SDL_DestroyRenderer(obs_renderer);
         SDL_DestroySurface(frame);
         SDL_DestroySurface(observation);
-        if (window) {
+        if (window)
             SDL_DestroyWindow(window);
-            SDL_QuitSubSystem(SDL_INIT_VIDEO);
-        }
+        release_targets();
         std::free(data.value_buffer.b);
         data = {};
         *this = RenderTargets{};
