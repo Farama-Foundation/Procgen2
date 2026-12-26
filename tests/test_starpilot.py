@@ -35,3 +35,9 @@ def test_extreme_limits_ship_speed():
             return obs["screen"]
 
         assert not np.array_equal(fly("hard"), fly("extreme"))
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 64), (64, -1), (65536, 65536)])
+def test_invalid_frame_size(width, height):
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make(ENV_ID, width=width, height=height)
