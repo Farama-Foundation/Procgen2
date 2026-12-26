@@ -1,3 +1,9 @@
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Wheels](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/Procgen2/wheels.yml?branch=main&label=wheels)](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/Procgen2/run-pytest.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/Procgen2/actions/workflows/run-pytest.yml)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
+
 <p align="center">
   <a href="https://procgen2.farama.org/">
     <picture>
@@ -7,8 +13,6 @@
     </picture>
   </a>
 </p>
-
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
 Procgen2 is a community rewrite of [OpenAI’s Procgen](https://github.com/openai/procgen) that brings procedurally generated games to the [Gymnasium](https://gymnasium.farama.org/) API.
 
