@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "common_systems.h"
 
 #include "tilemap.h"
@@ -85,7 +86,8 @@ bool System_Agent::update(float dt, const std::shared_ptr<System_Goal> &goal, in
 
         const auto &collision = c.get_component<Component_Collision>(e);
 
-        int movement_x = agent.action / 3 - 1;
+        // Maze checks one destination tile. Actions 9–14 must not skip walls.
+        int movement_x = std::min(agent.action / 3 - 1, 1);
         int movement_y = movement_x ? 0 : -(agent.action % 3 - 1);
 
         if (movement_x) {
