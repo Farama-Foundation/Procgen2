@@ -355,14 +355,14 @@
 </figure>
 <div class="docutils container">
 <h2 class='farama-project-heading'>
-Procedurally generated game environments for reinforcement learning
+Fast and procedurally generated side-scroller-game-like graphical environments (formerly Procgen)
 </h2>
 </div>
 <p>Procgen2 is a community rewrite of <a class="reference external" href="https://github.com/openai/procgen">OpenAI’s Procgen</a>. The project began as a maintained fork of Procgen with support for the standard <a class="reference external" href="https://gymnasium.farama.org">Gymnasium</a> API instead of Gym3, a documentation website, and environment bug fixes. It evolved into a rewrite because of concerns about code structure and maintainability, memory leaks, performance, and other large issues.</p>
 <p>Each game is written in C++ and compiled to a shared library, which Python loads through <a class="reference internal" href="development/#cenv"><span class="std std-ref">CEnv</span></a>, a small interface for calling compiled environments from Python. Procgen2 plans to give the evaluation environments from OpenAI’s Procgen contest their first formal release. The code is already available on OpenAI’s <a class="reference external" href="https://github.com/openai/procgen/tree/contest-envs">contest-envs branch</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Procgen2 is under active development and is not yet published on PyPI. To try the games, build them from source by following the <a class="reference internal" href="development/"><span class="std std-doc">development guide</span></a>.</p>
+<p>The existing <code class="docutils literal notranslate"><span class="pre">procgen2</span></code> package on PyPI contains an older implementation. To try this rewrite, follow the <a class="reference internal" href="development/"><span class="std std-doc">source build instructions</span></a>.</p>
 </div>
 <section id="citation">
 <h1>Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h1>

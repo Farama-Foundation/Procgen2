@@ -352,55 +352,84 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="development">
 <h1>Development<a class="headerlink" href="#development" title="Link to this heading">¶</a></h1>
-<p>This page covers building Procgen2 from source and where to find the guides for implementing games.</p>
 <section id="building-the-games">
 <h2>Building the games<a class="headerlink" href="#building-the-games" title="Link to this heading">¶</a></h2>
-<p>The games depend on <a class="reference external" href="https://www.libsdl.org/">SDL3</a> and the <a class="reference external" href="https://github.com/libsdl-org/SDL_image">SDL3_image</a> extension. On Linux, both are likely available from your package manager. The games are built with <a class="reference external" href="https://cmake.org/">CMake</a>.</p>
-<p>To build every game, run the following from the repository root:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>mkdir<span class="w"> </span>build
-<span class="nb">cd</span><span class="w"> </span>build
-cmake<span class="w"> </span>..
-cmake<span class="w"> </span>--build<span class="w"> </span>.
+<p>Use Python 3.11 or newer, a C++14 compiler, <a class="reference external" href="https://cmake.org/">CMake</a> 3.13 or newer,
+<a class="reference external" href="https://www.libsdl.org/">SDL3</a> and <a class="reference external" href="https://github.com/libsdl-org/SDL_image">SDL3_image</a>.
+CI builds the games on Linux (x86-64 and ARM64) and macOS (Apple silicon).</p>
+<ul class="simple">
+<li><p>On Ubuntu 26.04, install the build tools with <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">build-essential</span> <span class="pre">cmake</span> <span class="pre">libsdl3-dev</span> <span class="pre">libsdl3-image-dev</span></code>.</p></li>
+<li><p>On macOS with the command line tools installed, run <code class="docutils literal notranslate"><span class="pre">brew</span> <span class="pre">install</span> <span class="pre">cmake</span> <span class="pre">sdl3</span> <span class="pre">sdl3_image</span></code>.</p></li>
+</ul>
+<p>From the repository root, install the Python package in a virtual environment.
+The editable install brings in Gymnasium and NumPy 2.1 or newer. Build each
+native library under <code class="docutils literal notranslate"><span class="pre">games/&lt;game&gt;/build/</span></code> where its Gymnasium wrapper looks for it.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+<span class="k">for</span><span class="w"> </span>game<span class="w"> </span><span class="k">in</span><span class="w"> </span>games/*<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>cmake<span class="w"> </span>-S<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">"</span><span class="w"> </span>-B<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+<span class="w">    </span>cmake<span class="w"> </span>--build<span class="w"> </span><span class="s2">"</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>--parallel<span class="w"> </span><span class="m">4</span>
+<span class="k">done</span>
 </pre></div>
 </div>
-<p>Each game is compiled to a shared library under <code class="docutils literal notranslate"><span class="pre">build/games/&lt;game&gt;/</span></code> (<code class="docutils literal notranslate"><span class="pre">.so</span></code> on Linux, <code class="docutils literal notranslate"><span class="pre">.dylib</span></code> on macOS, <code class="docutils literal notranslate"><span class="pre">.dll</span></code> on Windows).</p>
 </section>
 <section id="loading-a-game-from-python">
 <h2>Loading a game from Python<a class="headerlink" href="#loading-a-game-from-python" title="Link to this heading">¶</a></h2>
-<p>Compiled games are loaded from Python with <code class="docutils literal notranslate"><span class="pre">CEnv</span></code>, which exposes them as Gymnasium environments:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cenv.cenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">CEnv</span>
+<p>Run Python from the repository root so the games can read <code class="docutils literal notranslate"><span class="pre">assets/</span></code>.
+Importing <code class="docutils literal notranslate"><span class="pre">procgen2</span></code> registers all the games with Gymnasium.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
 
-<span class="n">env</span> <span class="o">=</span> <span class="n">CEnv</span><span class="p">(</span><span class="s2">"build/games/caveflyer/libCaveFlyer.so"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"width"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">:</span> <span class="mi">512</span><span class="p">})</span>
-<span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">gym</span><span class="o">.</span><span class="n">registry</span> <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"procgen2/"</span><span class="p">)))</span>
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/CoinRun-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"single_rgb_array"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+    <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">screen</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"screen"</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">frame</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>See <code class="docutils literal notranslate"><span class="pre">interactive_viewer.py</span></code> in the repository root for a complete example that plays a game with the keyboard.</p>
 </section>
 <section id="cenv">
 <h2>CEnv<a class="headerlink" href="#cenv" title="Link to this heading">¶</a></h2>
-<p>CEnv is the interface that lets environments be implemented in a compiled language and called from Python. Any language that can produce a shared library using the C calling convention will work. See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/cenv/USAGE_GUIDE.md">CEnv usage guide</a> for the full interface.</p>
+<p>The Gymnasium wrappers load the native libraries through CEnv. The
+<a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/cenv/USAGE_GUIDE.md">CEnv usage guide</a>
+describes the C calling convention and the data exchanged with Python.</p>
+<p>For direct CEnv use, the top-level CMake project builds the games under
+<code class="docutils literal notranslate"><span class="pre">build/games/&lt;game&gt;/</span></code>. This is the layout used by <code class="docutils literal notranslate"><span class="pre">interactive_viewer.py</span></code> on
+Linux. It differs from the per-game layout used by <code class="docutils literal notranslate"><span class="pre">gym.make</span></code>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--parallel<span class="w"> </span><span class="m">4</span>
+</pre></div>
+</div>
 </section>
 <section id="implementing-a-game">
 <h2>Implementing a game<a class="headerlink" href="#implementing-a-game" title="Link to this heading">¶</a></h2>
-<p>New games should roughly mimic the structure and style of the Coinrun implementation, which uses an Entity Component System (ECS). See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md">development guide</a> for a walkthrough.</p>
+<p>New games should roughly mimic the structure and style of the CoinRun implementation, which uses an Entity Component System (ECS). See the <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/blob/main/DEV_GUIDE.md">development guide</a> for a walkthrough.</p>
 </section>
 <section id="running-the-ci-checks-locally">
 <h2>Running the CI checks locally<a class="headerlink" href="#running-the-ci-checks-locally" title="Link to this heading">¶</a></h2>
-<p>From the repository root, with SDL3 and SDL3_image installed, build the two
-registered games in the directories used by the Gymnasium wrappers. Run the
-following commands in an activated Python 3.11+ virtual environment. Procgen2
-requires NumPy 2.1 or newer.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="k">for</span><span class="w"> </span>game<span class="w"> </span><span class="k">in</span><span class="w"> </span>coinrun<span class="w"> </span>climber<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<span class="w">    </span>cmake<span class="w"> </span>-S<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">"</span><span class="w"> </span>-B<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
-<span class="w">    </span>cmake<span class="w"> </span>--build<span class="w"> </span><span class="s2">"games/</span><span class="nv">$game</span><span class="s2">/build"</span><span class="w"> </span>--parallel
-<span class="k">done</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span><span class="s1">'pytest&gt;=8'</span><span class="w"> </span>pre-commit
+<p>After building the games, use the same virtual environment and repository root.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'pytest&gt;=8'</span><span class="w"> </span>pyright<span class="w"> </span>pre-commit
 <span class="nv">SDL_VIDEO_DRIVER</span><span class="o">=</span>dummy<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest
+pyright
 pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
 </pre></div>
 </div>
-<p>CI also tests the full development install (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[dev]'</span></code>)
-and compiles all seven games using the root CMake project described above.</p>
+</section>
+<section id="reproducing-an-episode">
+<h2>Reproducing an episode<a class="headerlink" href="#reproducing-an-episode" title="Link to this heading">¶</a></h2>
+<p>Record the versioned environment ID, constructor options, reset seed and actions.
+Use the same Procgen2 revision, native build, platform and dependency versions.
+Call <code class="docutils literal notranslate"><span class="pre">env.reset(seed=42)</span></code> to seed level generation. If you sample actions, also
+call <code class="docutils literal notranslate"><span class="pre">env.action_space.seed(29)</span></code> before sampling. The action space has its own
+random number generator.</p>
+<p>The tests reconstruct each game and check for exact agreement on the initial
+observation and up to ten steps, including pixels, rewards and episode flags.
+Results can differ across platforms or library versions.</p>
+<p>The unwrapped Gymnasium environment uses <code class="docutils literal notranslate"><span class="pre">EzPickle</span></code> to save its constructor
+arguments. Loading it creates a fresh game. To resume an episode, reset with
+the original seed and replay the recorded actions. Only load trusted pickle
+data and use the same software versions and assets.</p>
 </section>
 </section>
 
@@ -470,6 +499,7 @@ and compiles all seven games using the root CMake project described above.</p>
 <li><a class="reference internal" href="#cenv">CEnv</a></li>
 <li><a class="reference internal" href="#implementing-a-game">Implementing a game</a></li>
 <li><a class="reference internal" href="#running-the-ci-checks-locally">Running the CI checks locally</a></li>
+<li><a class="reference internal" href="#reproducing-an-episode">Reproducing an episode</a></li>
 </ul>
 </li>
 </ul>
