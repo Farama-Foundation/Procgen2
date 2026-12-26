@@ -19,6 +19,12 @@ import procgen2  # noqa: F401  # Register the environments.
         "procgen2/CoinRun-v0",
         "procgen2/Jumper-v0",
         "procgen2/Maze-v0",
+        *sorted(
+            key
+            for key, spec in gym.registry.items()
+            if isinstance(spec.entry_point, str)
+            and spec.entry_point.startswith("procgen2.envs.")
+        ),
     ]
 )
 def env_id(request):
