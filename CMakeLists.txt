@@ -10,10 +10,15 @@ if(SKBUILD)
     include(native/SDL.cmake)
 endif()
 
-set(PROCGEN2_GAMES CoinRun Jumper Chaser CaveFlyer BossFight Maze Climber)
-foreach(game IN LISTS PROCGEN2_GAMES)
-    string(TOLOWER "${game}" game_dir)
-    add_subdirectory("games/${game_dir}")
+# Each game declares its library name in its own CMake project.
+file(GLOB game_projects CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+     "games/*/CMakeLists.txt")
+set(PROCGEN2_GAMES)
+foreach(project_file IN LISTS game_projects)
+    get_filename_component(game_dir "${project_file}" DIRECTORY)
+    add_subdirectory("${game_dir}")
+    get_directory_property(game DIRECTORY "${game_dir}" DEFINITION PROJECT_NAME)
+    list(APPEND PROCGEN2_GAMES "${game}")
     if(WIN32)
         # Match the lib<Name>.dll path used by the Gymnasium wrappers.
         set_target_properties(${game} PROPERTIES PREFIX "lib")
