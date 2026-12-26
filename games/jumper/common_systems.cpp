@@ -43,7 +43,7 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, (Vector2){ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -240,7 +240,7 @@ void System_Agent::render() {
 
         Vector2 position{ transform.position.x - 0.25f, transform.position.y - 1.0f };
 
-        gr.render_texture(texture, (Vector2){ (position.x + agent_offset.x) * unit_to_pixels, (position.y + agent_offset.y) * unit_to_pixels }, unit_to_pixels / texture->width * agent_scale, 1.0f, !agent.face_forward);
+        gr.render_texture(texture, Vector2{ (position.x + agent_offset.x) * unit_to_pixels, (position.y + agent_offset.y) * unit_to_pixels }, unit_to_pixels / texture->width * agent_scale, 1.0f, !agent.face_forward);
     }
 }
 
@@ -298,7 +298,7 @@ void System_Particles::render() {
             float scale = base_scale * (0.4f * life_ratio + 0.6f);
             float offset_y = -life_ratio * 0.17f;
 
-            gr.render_texture(&particle_texture, (Vector2){ p.position.x * unit_to_pixels - 0.5f * particle_texture.width * scale, (p.position.y + offset_y) * unit_to_pixels - 0.5f * particle_texture.height * scale }, scale * unit_to_pixels / particle_texture.width, alpha);
+            gr.render_texture(&particle_texture, Vector2{ p.position.x * unit_to_pixels - 0.5f * particle_texture.width * scale, (p.position.y + offset_y) * unit_to_pixels - 0.5f * particle_texture.height * scale }, scale * unit_to_pixels / particle_texture.width, alpha);
         }
     }
 }

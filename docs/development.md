@@ -23,7 +23,8 @@ can use the same wheel.
 
 ## Building a wheel or installing from source
 
-With a C and C++14 toolchain installed, run `python -m pip install .` at the
+Install a C and C++ toolchain (MSVC with C++20 on Windows or GCC/Clang with
+C++14 on Linux and macOS). Run `python -m pip install .` at the
 repository root to build and install the package. To keep the source archive
 and wheel for later use, run the following commands in a fresh checkout.
 

@@ -18,6 +18,8 @@ foreach(game IN LISTS PROCGEN2_GAMES)
         # Match the lib<Name>.dll path used by the Gymnasium wrappers.
         set_target_properties(${game} PROPERTIES PREFIX "lib")
         target_compile_definitions(${game} PRIVATE _USE_MATH_DEFINES NOMINMAX)
+        # MSVC requires C++20 for the games' designated initializers.
+        target_compile_features(${game} PRIVATE cxx_std_20)
     endif()
 endforeach()
 

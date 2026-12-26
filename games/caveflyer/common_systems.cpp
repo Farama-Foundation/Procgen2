@@ -43,7 +43,7 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, (Vector2){ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -391,7 +391,7 @@ void System_Particles::render() {
             float shift = life_ratio * 2.0f;
             float size = scale * unit_to_pixels / particle_texture.width;
 
-            gr.render_texture_rotated(&particle_texture, (Vector2){ (p.position.x + p.dir.x * shift) * unit_to_pixels - size * particle_texture.width * 0.5f, (p.position.y + p.dir.y * shift) * unit_to_pixels - size * particle_texture.height * 0.5f }, p.rotation, size, alpha);
+            gr.render_texture_rotated(&particle_texture, Vector2{ (p.position.x + p.dir.x * shift) * unit_to_pixels - size * particle_texture.width * 0.5f, (p.position.y + p.dir.y * shift) * unit_to_pixels - size * particle_texture.height * 0.5f }, p.rotation, size, alpha);
         }
     }
 }

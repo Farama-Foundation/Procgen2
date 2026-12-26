@@ -452,7 +452,7 @@ void render_game(bool is_obs) {
     int height = is_obs ? obs_height : window_height;
 
     gr.camera_scale = game_zoom * static_cast<float>(width) / static_cast<float>(obs_width);
-    gr.camera_size = (Vector2){ static_cast<float>(width), static_cast<float>(height) };
+    gr.camera_size = Vector2{ static_cast<float>(width), static_cast<float>(height) };
 
     // Draw background image
     Asset_Texture* background = &background_textures[current_background_index];
