@@ -391,9 +391,8 @@ interpreter from <a class="reference external" href="https://github.com/Farama-F
 <p>On Windows, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(sysconfig.get_platform())&quot;</span></code>.
 Choose x86-64 for <code class="docutils literal notranslate"><span class="pre">win-amd64</span></code> or ARM64 for <code class="docutils literal notranslate"><span class="pre">win-arm64</span></code>.</p>
 <p>Unzip it and pass the extracted <code class="docutils literal notranslate"><span class="pre">.whl</span></code> file to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span></code>. The
-wheel contains all seven games, their PNG assets and statically linked SDL
-libraries. It uses the C ABI, so all supported Python versions on a platform
-can use the same wheel.</p>
+wheel contains all 16 games, their PNG assets and SDL libraries. It uses the
+C ABI, so all supported Python versions on a platform can use the same wheel.</p>
 </section>
 <section id="building-a-wheel-or-installing-from-source">
 <h2>Building a wheel or installing from source<a class="headerlink" href="#building-a-wheel-or-installing-from-source" title="Link to this heading">¶</a></h2>
@@ -405,6 +404,9 @@ and wheel for later use, run the following commands in a fresh checkout.</p>
 python<span class="w"> </span>-m<span class="w"> </span>build
 </pre></div>
 </div>
+<p>For desktop windows on Linux, install the X11 and Xext development headers
+before building (on Ubuntu, <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">libx11-dev</span> <span class="pre">libxext-dev</span></code>).
+Headless training and RGB recording work without a display server.</p>
 <p>The build backend uses CMake 3.24 or newer. It downloads SDL 3.4.22 and
 SDL_image 3.4.10 and checks their SHA-256 hashes before compiling them.
 For an offline build with the build tools installed, set <code class="docutils literal notranslate"><span class="pre">CMAKE_ARGS</span></code> to
@@ -446,10 +448,48 @@ any working directory. To test a wheel, leave the checkout first.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">gym</span><span class="o">.</span><span class="n">registry</span> <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"procgen2/"</span><span class="p">)))</span>
-<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/CoinRun-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"single_rgb_array"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/CoinRun-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
     <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
     <span class="n">screen</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"screen"</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
     <span class="n">frame</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="displaying-and-recording-a-game">
+<h2>Displaying and recording a game<a class="headerlink" href="#displaying-and-recording-a-game" title="Link to this heading">¶</a></h2>
+<p>All games accept <code class="docutils literal notranslate"><span class="pre">render_mode=&quot;human&quot;</span></code> to open an SDL window. Run this on
+the main thread. The window updates on reset and each step at up to 15 frames
+per second. Calling <code class="docutils literal notranslate"><span class="pre">env.render()</span></code> in this mode returns <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
+
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/Maze-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+    <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">150</span><span class="p">):</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">terminated</span> <span class="ow">or</span> <span class="n">truncated</span><span class="p">:</span>
+            <span class="k">break</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">render_mode=&quot;rgb_array&quot;</span></code> to get a separate <code class="docutils literal notranslate"><span class="pre">uint8</span></code> array on each
+<code class="docutils literal notranslate"><span class="pre">env.render()</span></code> call. The default shape is <code class="docutils literal notranslate"><span class="pre">(512,</span> <span class="pre">512,</span> <span class="pre">3)</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">width</span></code> and
+<code class="docutils literal notranslate"><span class="pre">height</span></code> to <code class="docutils literal notranslate"><span class="pre">gym.make</span></code> to change the frame size. The 64 × 64 observation
+stays the same. The older <code class="docutils literal notranslate"><span class="pre">&quot;single_rgb_array&quot;</span></code> name remains an alias.
+Omit the mode for training without rendering. Calling <code class="docutils literal notranslate"><span class="pre">render()</span></code> without
+a mode raises a Gymnasium error.</p>
+<p>To save a clip, install MoviePy with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">moviepy</span></code> and
+wrap an RGB environment with Gymnasium’s <code class="docutils literal notranslate"><span class="pre">RecordVideo</span></code>. Closing the
+wrapper finishes writing the video.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"procgen2/BigFish-v0"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">gym</span><span class="o">.</span><span class="n">wrappers</span><span class="o">.</span><span class="n">RecordVideo</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">video_folder</span><span class="o">=</span><span class="s2">"videos"</span><span class="p">)</span> <span class="k">as</span> <span class="n">recorder</span><span class="p">:</span>
+    <span class="n">recorder</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">150</span><span class="p">):</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">recorder</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">recorder</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">terminated</span> <span class="ow">or</span> <span class="n">truncated</span><span class="p">:</span>
+            <span class="k">break</span>
 </pre></div>
 </div>
 </section>
@@ -562,6 +602,7 @@ data and use the same software versions and assets.</p>
 <li><a class="reference internal" href="#building-a-wheel-or-installing-from-source">Building a wheel or installing from source</a></li>
 <li><a class="reference internal" href="#developing-individual-games">Developing individual games</a></li>
 <li><a class="reference internal" href="#loading-a-game-from-python">Loading a game from Python</a></li>
+<li><a class="reference internal" href="#displaying-and-recording-a-game">Displaying and recording a game</a></li>
 <li><a class="reference internal" href="#cenv">CEnv</a></li>
 <li><a class="reference internal" href="#implementing-a-game">Implementing a game</a></li>
 <li><a class="reference internal" href="#running-the-ci-checks-locally">Running the CI checks locally</a></li>

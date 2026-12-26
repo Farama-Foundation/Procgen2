@@ -17,9 +17,8 @@ On Windows, run `python -c "import sysconfig; print(sysconfig.get_platform())"`.
 Choose x86-64 for `win-amd64` or ARM64 for `win-arm64`.
 
 Unzip it and pass the extracted `.whl` file to `python -m pip install`. The
-wheel contains all seven games, their PNG assets and statically linked SDL
-libraries. It uses the C ABI, so all supported Python versions on a platform
-can use the same wheel.
+wheel contains all 16 games, their PNG assets and SDL libraries. It uses the
+C ABI, so all supported Python versions on a platform can use the same wheel.
 
 ## Building a wheel or installing from source
 
@@ -32,6 +31,10 @@ and wheel for later use, run the following commands in a fresh checkout.
 python -m pip install build
 python -m build
 ```
+
+For desktop windows on Linux, install the X11 and Xext development headers
+before building (on Ubuntu, `sudo apt install libx11-dev libxext-dev`).
+Headless training and RGB recording work without a display server.
 
 The build backend uses CMake 3.24 or newer. It downloads SDL 3.4.22 and
 SDL_image 3.4.10 and checks their SHA-256 hashes before compiling them.
@@ -78,10 +81,52 @@ import gymnasium as gym
 import procgen2
 
 print(sorted(key for key in gym.registry if key.startswith("procgen2/")))
-with gym.make("procgen2/CoinRun-v0", render_mode="single_rgb_array") as env:
+with gym.make("procgen2/CoinRun-v0", render_mode="rgb_array") as env:
     obs, info = env.reset(seed=42)
     screen = obs["screen"].reshape(64, 64, 3)
     frame = env.render()
+```
+
+## Displaying and recording a game
+
+All games accept `render_mode="human"` to open an SDL window. Run this on
+the main thread. The window updates on reset and each step at up to 15 frames
+per second. Calling `env.render()` in this mode returns `None`.
+
+```python
+import gymnasium as gym
+import procgen2
+
+with gym.make("procgen2/Maze-v0", render_mode="human") as env:
+    env.reset(seed=42)
+    for _ in range(150):
+        _, _, terminated, truncated, _ = env.step(env.action_space.sample())
+        if terminated or truncated:
+            break
+```
+
+Use `render_mode="rgb_array"` to get a separate `uint8` array on each
+`env.render()` call. The default shape is `(512, 512, 3)`. Pass `width` and
+`height` to `gym.make` to change the frame size. The 64 × 64 observation
+stays the same. The older `"single_rgb_array"` name remains an alias.
+Omit the mode for training without rendering. Calling `render()` without
+a mode raises a Gymnasium error.
+
+To save a clip, install MoviePy with `python -m pip install moviepy` and
+wrap an RGB environment with Gymnasium’s `RecordVideo`. Closing the
+wrapper finishes writing the video.
+
+```python
+import gymnasium as gym
+import procgen2
+
+env = gym.make("procgen2/BigFish-v0", render_mode="rgb_array")
+with gym.wrappers.RecordVideo(env, video_folder="videos") as recorder:
+    recorder.reset(seed=42)
+    for _ in range(150):
+        _, _, terminated, truncated, _ = recorder.step(recorder.action_space.sample())
+        if terminated or truncated:
+            break
 ```
 
 ## CEnv
