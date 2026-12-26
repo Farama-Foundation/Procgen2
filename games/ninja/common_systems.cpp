@@ -146,7 +146,8 @@ void System_Agent::apply_intent(int move_action) {
         auto &dynamics = c.get_component<Component_Dynamics>(e);
         auto const &transform = c.get_component<Component_Transform>(e);
 
-        float action_vx = (float)(move_action / 3 - 1);
+        const int move_column = move_action / 3;
+        const float action_vx = move_column - 1.0f;
         float action_vy = (float)(move_action % 3 - 1);
         if (action_vy < 0.0f)
             action_vy = 0.0f;

@@ -181,6 +181,9 @@ void System_Mob_AI::fire_pattern(const Vector2 &pos, int pattern_index, float &t
             timer += dt;
 
         break;
+    default:
+        assert(false && "Unknown boss attack pattern");
+        break;
     }
 }
 
@@ -232,7 +235,6 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
         auto &mob_ai = c.get_component<Component_Mob_AI>(e);
         auto &transform = c.get_component<Component_Transform>(e);
         auto &dynamics = c.get_component<Component_Dynamics>(e);
-        auto &collision = c.get_component<Component_Collision>(e);
 
         if (mob_ai.phase_timer == 0.0f) { // Phase start, set some values
             std::uniform_int_distribution<int> weapon_dist(0, num_weapons - 1);
@@ -296,9 +298,6 @@ bool System_Mob_AI::update(float dt, const std::shared_ptr<System_Hazard> &hazar
 
         transform.position.x += dynamics.velocity.x * dt;
         transform.position.y += dynamics.velocity.y * dt;
-
-        // World space collision
-        Rectangle world_collision{ transform.position.x + collision.bounds.x, transform.position.y + collision.bounds.y, collision.bounds.width, collision.bounds.height };
 
         // Control bullets
         for (int i = 0; i < num_bullets; i++) {

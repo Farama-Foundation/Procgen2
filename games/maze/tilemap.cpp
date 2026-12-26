@@ -54,7 +54,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     this->visible_width = visibility;
     this->visible_height = visibility;
 
-    tile_ids.resize(map_width * map_height);
+    tile_ids.resize(static_cast<std::size_t>(map_width) * map_height);
 
     // Clear
     std::fill(tile_ids.begin(), tile_ids.end(), wall);
@@ -71,9 +71,6 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
 
     int goal_x = 0;
     int goal_y = 0;
-
-    int agent_start_x = margin;
-    int agent_start_y = margin;
 
     for (int i = 0; i < maze_dim; ++i) {
         for (int j = 0; j < maze_dim; ++j) {
@@ -96,9 +93,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     c.add_component(goal, Component_Goal{});
     c.add_component(goal, Component_Collision{ .bounds{ -0.5f, -0.5f, 1.0f, 1.0f }});
 
-    agent_start_x = margin;
-    agent_start_y = margin;
-    Vector2 agent_pos{ static_cast<float>(agent_start_x) + 0.5f, static_cast<float>(main_height - 1 - agent_start_y) + 0.5f };
+    Vector2 agent_pos{ margin + 0.5f, main_height - 1 - margin + 0.5f };
 
     // Spawn the player (agent)
     Entity agent = c.create_entity();

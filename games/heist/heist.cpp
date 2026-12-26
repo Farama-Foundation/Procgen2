@@ -161,7 +161,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
     reset_data.observations_size = 1; reset_data.observations = &observation;
     reset_data.infos_size = 0; reset_data.infos = nullptr;
@@ -279,7 +279,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
 
     int move_action = action % 9;
     if (action >= 9) move_action = 4;
-    float avx = (float)(move_action / 3 - 1);
+    const int move_column = move_action / 3;
+    const float avx = move_column - 1.0f;
     float avy = (float)(move_action % 3 - 1);
 
     player_vx = (1.f - MIXRATE) * player_vx + MIXRATE * MAXSPEED * avx;

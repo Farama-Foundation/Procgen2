@@ -143,8 +143,10 @@ class Hovercraft : public Game {
         const float tile = size * 3;
         // Vary the starting scenery even when two seeds pick the same ship and sky.
         const float left = -std::fmod(background_offset * tile + tick * speed, tile);
-        for (float x = left; x < size; x += tile)
+        for (int i = 0; left + i * tile < size; ++i) {
+            const float x = left + i * tile;
             canvas.draw(skies[background], {x + tile / 2, size / 2, tile / 2, tile / 2});
+        }
         for (const auto& item : obstacles) {
             const Body& body = item.body;
             if (item.kind == Kind::Wall) {

@@ -131,7 +131,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     this->map_width = main_width;
     this->map_height = main_height;
 
-    tile_ids.resize(map_width * map_height);
+    tile_ids.resize(static_cast<std::size_t>(map_width) * map_height);
 
     // Random seed state for room generator
     std::uniform_real_distribution<float> dist01(0.0f, 1.0f);

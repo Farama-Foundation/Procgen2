@@ -78,7 +78,7 @@ private:
     int size = 0;
 
 public:
-    void insert(Entity e, T component) {
+    void insert(Entity e, const T &component) {
         // Make sure doesn't already exist
         assert(entity_to_index.find(e) == entity_to_index.end());
 
@@ -176,7 +176,7 @@ public:
     }
 
     template<typename T>
-    void add_component(Entity e, T component) {
+    void add_component(Entity e, const T &component) {
         get_component_array<T>()->insert(e, component);
     }
 
@@ -296,7 +296,7 @@ public:
     }
 
     template<typename T>
-    void add_component(Entity e, T component) {
+    void add_component(Entity e, const T &component) {
         component_manager.add_component<T>(e, component);
 
         auto s = entity_manager.get_signature(e);

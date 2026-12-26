@@ -104,7 +104,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     this->map_width = main_width;
     this->map_height = main_height;
 
-    tile_ids.resize(map_width * map_height);
+    tile_ids.resize(static_cast<std::size_t>(map_width) * map_height);
 
     // Clear
     std::fill(tile_ids.begin(), tile_ids.end(), empty);
@@ -146,7 +146,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     for (int i = 0; i < num_quadrants; i++) {
         int num_orbs = orbs_for_quadrant[i];
 
-        std::vector<int> quadrant = quadrants[i];
+        const auto &quadrant = quadrants[i];
 
         // Choose randomly without overlap
         std::uniform_int_distribution<int> pos_dist(0, quadrant.size() - 1);
@@ -156,7 +156,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
         for (int j = 0; j < num_orbs; j++) {
             int pos = pos_dist(rng);
 
-            while (std::find(selected_indices.begin(), selected_indices.end(), pos) != selected_indices.end())
+            while (selected_indices.find(pos) != selected_indices.end())
                 pos = (pos + 1) % quadrant.size();
 
             selected_indices.insert(pos);
@@ -186,7 +186,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     for (int j = 0; j < total_enemies + 1; j++) {
         int pos = pos_dist(rng);
 
-        while (std::find(selected_indices.begin(), selected_indices.end(), pos) != selected_indices.end())
+        while (selected_indices.find(pos) != selected_indices.end())
             pos = (pos + 1) % free_cells.size();
 
         selected_indices.insert(pos);

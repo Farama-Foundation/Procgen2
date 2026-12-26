@@ -270,7 +270,8 @@ bool System_Mob_AI::update(float dt, std::mt19937 &rng) {
 
                     int free_cell_index = tilemap->free_cells[free_cell_dist(rng)];
 
-                    transform.position.x = free_cell_index / tilemap->get_height() + 0.5f;
+                    const int column = free_cell_index / tilemap->get_height();
+                    transform.position.x = column + 0.5f;
                     transform.position.y = free_cell_index % tilemap->get_height() + 0.5f;
 
                     sprite.texture = texture;

@@ -90,8 +90,6 @@ void System_Mob_AI::update(float dt) {
         if (floor_collision_data.second)
             new_x = floor_collision_data.first.x + 0.5f;
 
-        float delta_x = new_x - transform.position.x;
-
         transform.position.x = new_x;
 
         if (wall_collision_data.second || floor_collision_data.second)

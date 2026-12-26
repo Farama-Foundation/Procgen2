@@ -332,7 +332,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
     reset_data.observations_size = 1; reset_data.observations = &observation;
     reset_data.infos_size = 0;        reset_data.infos = nullptr;
@@ -511,7 +511,8 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         move_action    = 4;            // stand still when firing
     }
 
-    float avx = (float)(move_action / 3 - 1);  // -1, 0, 1
+    const int move_column = move_action / 3;
+    const float avx = move_column - 1.0f;  // -1, 0, 1
     float avy = (float)(move_action % 3 - 1);  // -1, 0, 1
 
     // update_agent_velocity + decay (matches original)
@@ -802,7 +803,7 @@ void render_game(bool is_obs) {
         float sy = player_y * scale - player_ry * scale;
         // Nose points right (rotation 0 = pointing right in our convention)
         gr.render_texture(&tex_player, { sx, sy }, obj_scale, 1.0f,
-                          /*flip_x=*/player_vx < 0);
+                          /*flip_horizontal=*/player_vx < 0);
     }
 
     SDL_RenderPresent(gr.get_renderer());

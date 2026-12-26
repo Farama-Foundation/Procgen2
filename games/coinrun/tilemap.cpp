@@ -104,7 +104,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     this->map_width = main_width;
     this->map_height = main_height;
 
-    tile_ids.resize(map_width * map_height);
+    tile_ids.resize(static_cast<std::size_t>(map_width) * map_height);
     crate_type_indices.resize(tile_ids.size());
 
     // Clear
@@ -144,8 +144,6 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
     // Cast to int
     int max_dx = max_dxf - 0.5f;
     int max_dy = max_dyf - 0.5f;
-
-    bool allow_monsters = !cfg.easy_mode;
 
     for (int section = 0; section < num_sections; section++) {
         if (curr_x + 15 >= w)
@@ -206,6 +204,9 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
                 for (int i = 0; i < pit_width; i++)
                     spawn_enemy_mob(curr_x + x1 + i, 1, rng);
 
+                break;
+            default:
+                assert(false && "Unknown pit hazard");
                 break;
             }
 
@@ -304,9 +305,6 @@ void System_Tilemap::render(int theme) {
         for (int x = lower_x; x <= upper_x; x++) {
             Tile_ID id = get(x, map_height - 1 - y);
 
-            if (id == 0) // Empty
-                continue;
-
             Asset_Texture* tex;
 
             if (id == wall_mid || id == wall_top)
@@ -315,6 +313,8 @@ void System_Tilemap::render(int theme) {
                 tex = &id_to_textures[id][0];
             else if (id == crate)
                 tex = &id_to_textures[id][crate_type_indices[map_height - 1 - y + x * map_height]];
+            else
+                continue; // Empty and non-renderable tiles have no texture.
 
             gr.render_texture(tex, Vector2{ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
         }

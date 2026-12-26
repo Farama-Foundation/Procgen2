@@ -84,7 +84,6 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
 
         float movement_x = (agent.action == 6 || agent.action == 7 || agent.action == 8) - (agent.action == 0 || agent.action == 1 || agent.action == 2);
         bool jump = (agent.action == 2 || agent.action == 5 || agent.action == 8);
-        bool fallthrough = (agent.action == 0 || agent.action == 3 || agent.action == 6);
 
         // Velocity control
         float mix_x = agent.on_ground ? mix : (mix * air_control);

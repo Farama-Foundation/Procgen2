@@ -156,7 +156,7 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
     observation.key = "screen";
     observation.value_type = CENV_VALUE_TYPE_BYTE;
     observation.value_buffer_size = obs_width * obs_height * 3;
-    observation.value_buffer.b = (uint8_t*)malloc(obs_width * obs_height * 3);
+    observation.value_buffer.b = static_cast<uint8_t*>(malloc(observation.value_buffer_size));
 
     reset_data.observations_size = 1; reset_data.observations = &observation;
     reset_data.infos_size = 0; reset_data.infos = nullptr;
@@ -210,7 +210,6 @@ void reset_game() {
 
     int num_diamonds = (int)(12.f / 400.f * area);  // 12
     int num_boulders = (int)(80.f / 400.f * area);  // 80
-    int n_pick = num_diamonds + num_boulders + 1;
 
     std::vector<int> cells(area);
     std::iota(cells.begin(), cells.end(), 0);
@@ -303,14 +302,12 @@ int32_t cenv_step(cenv_key_value* actions, int32_t actions_size) {
         set_obj(agent_x + 1, agent_y, CELL_SPACE);
         set_obj(agent_x + 2, agent_y, CELL_BOULDER);
         agent_x += 1;
-        moved = 1;
     } else if (!moved && dx == -1 && agent_x > 1
         && get_obj(agent_x - 1, agent_y) == CELL_BOULDER
         && get_obj(agent_x - 2, agent_y) == CELL_SPACE) {
         set_obj(agent_x - 1, agent_y, CELL_SPACE);
         set_obj(agent_x - 2, agent_y, CELL_BOULDER);
         agent_x -= 1;
-        moved = 1;
     }
 
     int standing = get_obj(agent_x, agent_y);

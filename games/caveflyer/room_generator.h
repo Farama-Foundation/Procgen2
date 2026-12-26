@@ -47,7 +47,7 @@ public:
         this->grid_height = grid_height;
 
         grid.clear();
-        grid.resize(grid_width * grid_height, 0);
+        grid.resize(static_cast<std::size_t>(grid_width) * grid_height, 0);
     }
 
     void update();

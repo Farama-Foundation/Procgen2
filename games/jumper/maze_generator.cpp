@@ -50,10 +50,11 @@ void Maze_Generator::generate_maze(int maze_width, int maze_height, std::mt19937
     array_width = maze_width + 2; // Padding
     array_height = maze_height + 2; // Padding
 
-    cell_sets.resize(array_width * array_height);
-    cell_sets_indices.resize(array_width * array_height);
-    free_cells.resize(array_width * array_height);
-    grid.resize(array_width * array_height);
+    const auto cell_count = static_cast<std::size_t>(array_width) * array_height;
+    cell_sets.resize(cell_count);
+    cell_sets_indices.resize(cell_count);
+    free_cells.resize(cell_count);
+    grid.resize(cell_count);
 
     // Clear to wall
     std::fill(grid.begin(), grid.end(), 1); // Wall

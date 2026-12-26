@@ -102,9 +102,7 @@ void System_Tilemap::regenerate(std::mt19937 &rng, const Config &cfg) {
             if (dy > max_dy)
                 dy = max_dy;
 
-            if (curr_y >= main_height - 15)
-                dy *= -1;
-            else if (curr_y >= 5 && rand01() < 0.4f)
+            if (curr_y >= main_height - 15 || (curr_y >= 5 && rand01() < 0.4f))
                 dy *= -1;
 
             curr_y += dy;

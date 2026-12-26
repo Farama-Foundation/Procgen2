@@ -133,7 +133,8 @@ class SafeZone : public Game {
         const float dx = acceleration * std::cos(theta), dy = acceleration * std::sin(theta);
         player.vx = 0.9f * (player.vx + 0.09f * dx);
         player.vy = 0.9f * (player.vy + 0.09f * dy);
-        angular_speed = 0.5f * (angular_speed + (action / 3 - 1) * pi / 12);
+        const int turn = action / 3 - 1;
+        angular_speed = 0.5f * (angular_speed + turn * pi / 12);
         move_player(dx, dy);
         rotation += angular_speed;
     }
