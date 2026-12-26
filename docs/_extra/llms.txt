@@ -2,7 +2,7 @@
 
 > Procgen2 is a community rewrite of OpenAI's Procgen benchmark for reinforcement learning. Its procedurally generated games expose the Gymnasium API through CEnv.
 
-Build the games from source with CMake, SDL3 and SDL3_image. Build each game under games/<game>/build/ and install the Python package in editable mode. From the repository root, import procgen2 and use gymnasium.make("procgen2/CoinRun-v0").
+Platform wheels include the games and their assets. For an editable install, build each game under games/<game>/build/ with CMake, SDL3 and SDL3_image. Import procgen2 and use gymnasium.make("procgen2/CoinRun-v0").
 
 ## Documentation
 

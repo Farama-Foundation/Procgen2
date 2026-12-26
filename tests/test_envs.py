@@ -1,4 +1,5 @@
 import pickle
+from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
@@ -91,3 +92,12 @@ def test_reconstructed_environment(env_id):
                 np.testing.assert_equal(transition, copy.step(action))
                 if transition[2] or transition[3]:
                     break
+
+
+def test_assets_outside_checkout(tmp_path, monkeypatch):
+    """A game must find its own textures without changing the caller's directory."""
+    monkeypatch.chdir(tmp_path)
+    with gym.make("procgen2/CoinRun-v0") as env:
+        obs, _ = env.reset(seed=42)
+        assert obs["screen"].any()
+        assert Path.cwd() == tmp_path

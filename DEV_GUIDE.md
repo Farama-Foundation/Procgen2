@@ -26,8 +26,8 @@ CMake will then generate the build files for your operating system. Use these to
 ## Testing all games
 
 From the repository root, install SDL3 and SDL3_image as described above, then build
-each library where the Gymnasium wrappers look for it. Run the tests from the same
-directory so the games can find their assets.
+each library where the editable Gymnasium wrappers look for it. Rebuild older
+libraries to pick up the asset path setter.
 
 ```bash
 python -m pip install -e . pytest
