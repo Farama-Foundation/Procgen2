@@ -64,6 +64,21 @@ SDL_VIDEO_DRIVER=dummy python -m pytest
 The suite checks the Gymnasium API, seeded resets, RGB rendering and two independent
 instances of each game in a synchronous vector environment.
 
+When replaying older Linux builds, note that some compilers selected integer
+`abs` for floating-point distances and speeds. Chaser now keeps fractional
+distances when turning and choosing enemy directions. Jumper uses the full
+horizontal speed for its particle effect. Seeded paths in Chaser and rendered
+frames in Jumper can differ from builds that truncated these values.
+
+### Running with sanitizers on Linux
+
+The [Linux Clang job](.github/workflows/run-pytest.yml) runs this suite with
+AddressSanitizer and UndefinedBehaviorSanitizer. Use a clean checkout when
+reproducing the job so CMake picks up the Clang flags and the instrumented
+libraries stay separate from your normal builds. Preload the matching ASan
+runtime for the Python test process because it loads the games through
+`ctypes` after startup. Both sanitizers stop the run on the first error.
+
 ## ECS
 
 Coinrun uses an Entity Component System (ECS) to help simplify game logic. The ECS in coinrun is a modified version of the system [from this article](https://austinmorlan.com/posts/entity_component_system/).

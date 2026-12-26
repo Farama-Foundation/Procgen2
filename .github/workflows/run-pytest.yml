@@ -76,6 +76,50 @@ jobs:
           fi
       - run: .venv/bin/python -m pytest
 
+  sanitizers:
+    name: Linux Clang (ASan + UBSan)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Clang, the sanitizer runtime, and SDL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-rt-dev llvm libsdl3-dev libsdl3-image-dev
+      - name: Build all games with AddressSanitizer and UndefinedBehaviorSanitizer
+        env:
+          CC: clang
+          CXX: clang++
+          CXXFLAGS: >-
+            -O1 -fno-omit-frame-pointer -fsanitize=address,undefined
+            -fno-sanitize-recover=all -Werror=absolute-value
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build --parallel 4
+          for game in games/*; do
+            mkdir -p "$game/build"
+            cp "build/$game/"*.so "$game/build/"
+          done
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.14'
+      - name: Install Procgen2 and test dependencies
+        run: |
+          uv venv
+          uv pip install -e . 'pytest>=8'
+      - name: Run the full suite with sanitizers
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          PYTHONMALLOC: malloc
+          ASAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          # Python loads the instrumented games via ctypes, so load ASan first.
+          asan=$(clang++ -print-file-name="libclang_rt.asan-$(uname -m).so")
+          test -f "$asan"
+          LD_PRELOAD="$asan" .venv/bin/python -m pytest -v -s
+
   arm64:
     strategy:
       fail-fast: false

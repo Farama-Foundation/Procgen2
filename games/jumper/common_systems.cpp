@@ -4,6 +4,8 @@
 
 #include "helpers.h"
 
+#include <cmath>
+
 void System_Sprite_Render::update(float dt) {
     if (render_entities.size() != entities.size())
         render_entities.resize(entities.size());
@@ -201,7 +203,7 @@ std::pair<bool, bool> System_Agent::update(float dt, const std::shared_ptr<Syste
         // Enable particles on jump
         auto &particles = c.get_component<Component_Particles>(e);
 
-        particles.enabled = !agent.on_ground || abs(dynamics.velocity.x) > 0.01f;
+        particles.enabled = !agent.on_ground || std::abs(dynamics.velocity.x) > 0.01f;
     }
 
     return std::make_pair(alive, achieved_goal);
