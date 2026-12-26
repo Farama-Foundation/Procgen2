@@ -40,3 +40,9 @@ def test_horizontal_input_takes_priority():
 
         np.testing.assert_array_equal(play(6), play(7))
         np.testing.assert_array_equal(play(8), play(7))
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 64), (64, -1), (65536, 65536)])
+def test_invalid_frame_size(width, height):
+    with pytest.raises(RuntimeError, match="cenv_make failed"):
+        gym.make(ENV_ID, width=width, height=height)
