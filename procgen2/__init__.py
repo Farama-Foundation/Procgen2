@@ -1,5 +1,5 @@
 """
-ProcGen2 — Gymnasium-compatible environments.
+Procgen2 — Gymnasium-compatible environments.
 
 Registration happens automatically on import:
 
@@ -11,8 +11,15 @@ Registration happens automatically on import:
 """
 
 import os
+import sys
+from typing import TYPE_CHECKING, Any
+
 import gymnasium as gym
+import numpy as np
 from gymnasium.utils.ezpickle import EzPickle
+
+if TYPE_CHECKING:
+    from cenv import CEnv
 
 # Resolve the shared-library path relative to this file's location.
 # The library is expected at games/<name>/build/lib<Name>.<ext>
@@ -22,8 +29,6 @@ _ROOT = os.path.dirname(_HERE)
 
 def _lib_path(game_dir: str, lib_name: str) -> str:
     """Return the platform-appropriate shared library path."""
-    import sys
-
     if sys.platform == "darwin":
         ext = "dylib"
     elif sys.platform == "win32":
@@ -34,7 +39,13 @@ def _lib_path(game_dir: str, lib_name: str) -> str:
     return os.path.join(_ROOT, "games", game_dir, "build", f"lib{lib_name}.{ext}")
 
 
-def _make_env(game_dir, lib_name, render_mode, seed, options):
+def _make_env(
+    game_dir: str,
+    lib_name: str,
+    render_mode: str | None,
+    seed: int | None,
+    options: dict[str, Any],
+) -> "CEnv":
     """Shared factory: load library, build CEnv, raise readable error if missing."""
     from cenv.cenv import CEnv
 
@@ -58,6 +69,7 @@ def _make_env(game_dir, lib_name, render_mode, seed, options):
 # Base mixin — shared Gymnasium boilerplate for every game wrapper
 # ---------------------------------------------------------------------------
 
+
 class _ProcGen2Env(gym.Env, EzPickle):
     """
     Thin gymnasium.Env + EzPickle wrapper around a CEnv shared-library instance.
@@ -69,11 +81,12 @@ class _ProcGen2Env(gym.Env, EzPickle):
 
     metadata = {"render_modes": ["human", "single_rgb_array"], "render_fps": 15}
 
-    # Subclasses must define:
-    #   _GAME_DIR  : str   e.g. "coinrun"
-    #   _LIB_NAME  : str   e.g. "CoinRun"
+    _GAME_DIR: str
+    _LIB_NAME: str
 
-    def __init__(self, render_mode=None, seed=None, **options):
+    def __init__(
+        self, render_mode: str | None = None, seed: int | None = None, **options: Any
+    ) -> None:
         # EzPickle stores these exact args so __reduce__ can reconstruct us.
         EzPickle.__init__(self, render_mode=render_mode, seed=seed, **options)
 
@@ -81,30 +94,39 @@ class _ProcGen2Env(gym.Env, EzPickle):
             self._GAME_DIR, self._LIB_NAME, render_mode, seed, options
         )
         self.observation_space = self._env.observation_space
-        self.action_space      = self._env.action_space
-        self.render_mode       = render_mode
+        self.action_space = self._env.action_space
+        self.render_mode = render_mode
 
     # ------------------------------------------------------------------
     # Gymnasium interface
     # ------------------------------------------------------------------
 
-    def reset(self, *, seed=None, options=None):
-        super().reset(seed=seed)   # sets self._np_random (required by check_env)
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start a new level, optionally reseeding the game."""
+        super().reset(seed=seed)  # sets self._np_random (required by check_env)
         return self._env.reset(seed=seed, options=options)
 
-    def step(self, action):
+    def step(
+        self, action: int | np.integer | np.ndarray | dict[str, np.ndarray]
+    ) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Apply an action and return the Gymnasium transition."""
         return self._env.step(action)
 
-    def render(self):
+    def render(self) -> np.ndarray:
+        """Return the current RGB frame."""
         return self._env.render()
 
-    def close(self):
+    def close(self) -> None:
+        """Release the native game instance."""
         self._env.close()
 
 
 # ---------------------------------------------------------------------------
 # Per-game concrete classes
 # ---------------------------------------------------------------------------
+
 
 class _CoinRunEnv(_ProcGen2Env):
     """
@@ -113,6 +135,7 @@ class _CoinRunEnv(_ProcGen2Env):
     Observation space : Dict{ "screen": Box(0, 255, (12288,), uint8) }  (64×64×3 flat)
     Action space      : Dict{ "action": MultiDiscrete([15]) }
     """
+
     _GAME_DIR = "coinrun"
     _LIB_NAME = "CoinRun"
 
@@ -124,6 +147,7 @@ class _ClimberEnv(_ProcGen2Env):
     Observation space : Dict{ "screen": Box(0, 255, (12288,), uint8) }  (64×64×3 flat)
     Action space      : Dict{ "action": MultiDiscrete([15]) }
     """
+
     _GAME_DIR = "climber"
     _LIB_NAME = "Climber"
 

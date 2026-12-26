@@ -1,23 +1,31 @@
-import gymnasium as gym
-from gymnasium import Env
-import collections
-import copy
+"""Gymnasium bindings for the CEnv shared library interface."""
+
+import ctypes
 import os
 import shutil
-import sys
 import tempfile
-import numpy as np
-import ctypes
-from ctypes import *
-import struct
-
-from typing import (
-    Any,
-    Dict,
-    List,
-    Optional,
-    Tuple
+from ctypes import (
+    CDLL,
+    POINTER,
+    Structure,
+    Union,
+    c_bool,
+    c_byte,
+    c_char_p,
+    c_double,
+    c_float,
+    c_int,
+    c_int32,
+    c_void_p,
+    pointer,
+    py_object,
+    pythonapi,
 )
+from typing import Any, Literal
+
+import gymnasium as gym
+import numpy as np
+from gymnasium.error import ClosedEnvironmentError
 
 # Types
 CENV_VALUE_TYPE_INT = 0
@@ -114,18 +122,13 @@ class CEnv_Render_Data(Structure):
                 ("value_buffer", CEnv_Value_Buffer)]
 
 # From https://stackoverflow.com/questions/4355524/getting-data-from-ctypes-array-into-numpy
-def _make_nd_array(c_pointer, shape, dtype=np.float32, order='C', own_data=True):
-    arr_size = np.prod(shape[:]) * np.dtype(dtype).itemsize 
-
-    if sys.version_info.major >= 3:
-        buf_from_mem = pythonapi.PyMemoryView_FromMemory
-        buf_from_mem.restype = py_object
-        buf_from_mem.argtypes = (c_void_p, c_int, c_int)
-        buffer = buf_from_mem(c_pointer, arr_size, 0x100)
-    else:
-        buf_from_mem = pythonapi.PyBuffer_FromMemory
-        buf_from_mem.restype = py_object
-        buffer = buf_from_mem(c_pointer, arr_size)
+def _make_nd_array(c_pointer, shape, dtype=np.float32, order: Literal["C", "F"] = "C", own_data=True):
+    """View a native buffer as an array, copying it by default before the next call."""
+    arr_size = np.prod(shape) * np.dtype(dtype).itemsize
+    buf_from_mem = pythonapi.PyMemoryView_FromMemory
+    buf_from_mem.restype = py_object
+    buf_from_mem.argtypes = (c_void_p, c_int, c_int)
+    buffer = buf_from_mem(c_pointer, arr_size, 0x100)
 
     arr = np.ndarray(tuple(shape[:]), dtype, buffer, order=order)
 
@@ -134,7 +137,8 @@ def _make_nd_array(c_pointer, shape, dtype=np.float32, order='C', own_data=True)
 
     return arr
 
-def _put_value_buffer(arr):
+def _put_value_buffer(arr: np.ndarray) -> CEnv_Value_Buffer:
+    """Expose a contiguous action array through the matching CEnv pointer type."""
     type_index = CENV_NUMPY_DTYPE_TO_VALUE_TYPE[arr.dtype]
 
     c_arr_p = ctypes.POINTER(CENV_VALUE_TYPE_TO_CTYPE[type_index])
@@ -152,10 +156,17 @@ def _put_value_buffer(arr):
 
     return buffer
 
-class CEnv(Env):
+class CEnv(gym.Env):
+    """Load one isolated instance of a native game and expose its Gymnasium API."""
+
     metadata = {"render_modes": ["human", "single_rgb_array"], "render_fps": 15}
 
-    def __init__(self, lib_file_path: str, render_mode: Optional[str] = None, options: Optional[Dict[str, Any]] = None):
+    def __init__(
+        self,
+        lib_file_path: str,
+        render_mode: str | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> None:
         # Each CEnv instance needs its own isolated copy of the shared library.
         #
         # On all major platforms dlopen/LoadLibrary de-duplicates by path: if
@@ -198,12 +209,10 @@ class CEnv(Env):
         self.c_step_data = CEnv_Step_Data.in_dll(self.lib, "step_data")
         self.c_render_data = CEnv_Render_Data.in_dll(self.lib, "render_data")
 
-        ret = 0
-
         c_options = None
         num_options = 0
 
-        if options != None:
+        if options is not None:
             num_options = len(options)
 
             c_options = (CEnv_Option * num_options)()
@@ -220,10 +229,10 @@ class CEnv(Env):
 
                 i += 1
 
-        ret = self.lib.cenv_make(bytes("" if render_mode == None else render_mode, "ascii"), c_options, c_int32(num_options))
+        ret = self.lib.cenv_make((render_mode or "").encode("ascii"), c_options, c_int32(num_options))
 
         if ret != 0:
-            raise(Exception("Non-zero error code!"))
+            raise RuntimeError(f"cenv_make failed with error code {ret}")
 
         # ---- Observation spaces ----
         # make_data gives us the BOUNDS (low/high scalars or nvec).
@@ -283,7 +292,17 @@ class CEnv(Env):
 
         self.action_space = gym.spaces.Dict(act_spaces)
 
-    def step(self, action: gym.core.ActType) -> Tuple[gym.core.ObsType, float, bool, bool, dict]:
+    def _require_open(self) -> CDLL:
+        """Return the game library while its native state is still available."""
+        if self.lib is None:
+            raise ClosedEnvironmentError("This environment is closed. Create a new instance to continue.")
+        return self.lib
+
+    def step(
+        self, action: int | np.integer | np.ndarray | dict[str, np.ndarray]
+    ) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:
+        """Advance the game by one action and copy the resulting observations."""
+        lib = self._require_open()
         c_actions = None
         num_actions = 1
 
@@ -303,7 +322,6 @@ class CEnv(Env):
             action = np.ascontiguousarray(action)
 
             type_index = CENV_NUMPY_DTYPE_TO_VALUE_TYPE[action.dtype]
-            c_arr_p = ctypes.POINTER(CENV_VALUE_TYPE_TO_CTYPE[type_index])
 
             c_value_buffer = CEnv_Value_Buffer()
             c_value_buffer.b = action.ctypes.data_as(ctypes.POINTER(c_byte))
@@ -334,12 +352,14 @@ class CEnv(Env):
                 i += 1
 
         else:
-            raise(Exception("Unrecognized action type! Supported are: int, np.integer, np.ndarray, Dict[np.ndarray]"))
-            
-        ret = self.lib.cenv_step(c_actions, c_int32(num_actions))
+            raise TypeError(
+                f"Expected an integer, NumPy array or action dictionary, got {type(action).__name__}."
+            )
+
+        ret = lib.cenv_step(c_actions, c_int32(num_actions))
 
         if ret != 0:
-            raise(Exception("Non-zero error code!"))
+            raise RuntimeError(f"cenv_step failed with error code {ret}")
 
         # Create observation
         observation = {}
@@ -370,14 +390,18 @@ class CEnv(Env):
 
         return (observation, reward, terminated, truncated, info)
 
-    def reset(self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None) -> Tuple[gym.core.ObsType, dict]:
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Start an episode and pass any seed and options to the game."""
+        lib = self._require_open()
         super().reset(seed=seed)
 
         c_options = None
         num_options = 0
 
         # Merge seed into options dict so the C side can consume it
-        merged: Dict[str, Any] = {}
+        merged: dict[str, Any] = {}
         if seed is not None:
             merged["seed"] = seed
         if options is not None:
@@ -400,10 +424,10 @@ class CEnv(Env):
 
                 i += 1
 
-        ret = self.lib.cenv_reset(c_options, c_int32(num_options))
+        ret = lib.cenv_reset(c_options, c_int32(num_options))
         
         if ret != 0:
-            raise(Exception("Non-zero error code!"))
+            raise RuntimeError(f"cenv_reset failed with error code {ret}")
 
         # Create observation
         observation = {}
@@ -430,8 +454,11 @@ class CEnv(Env):
 
         return (observation, info)
 
-    def render(self) -> gym.core.RenderFrame:
-        self.lib.cenv_render()
+    def render(self) -> np.ndarray:
+        """Return a copy of the current frame as a height-by-width-by-channel array."""
+        ret = self._require_open().cenv_render()
+        if ret != 0:
+            raise RuntimeError(f"cenv_render failed with error code {ret}")
 
         value_type = self.c_render_data.value_type
         value_buffer_size = self.c_render_data.value_buffer_height * self.c_render_data.value_buffer_width * self.c_render_data.value_buffer_channels
@@ -441,7 +468,8 @@ class CEnv(Env):
 
         return arr.reshape(self.c_render_data.value_buffer_height, self.c_render_data.value_buffer_width, self.c_render_data.value_buffer_channels)
 
-    def close(self):
+    def close(self) -> None:
+        """Release native resources and remove the per-instance library copy."""
         if self.lib is None:
             return
         self.lib.cenv_close()

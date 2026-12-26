@@ -29,6 +29,7 @@ viewer = [
 dev = [
     "procgen2[viewer]",
     "pytest>=8.0",
+    "pyright",
 ]
 
 # ---------------------------------------------------------------------------
@@ -88,3 +89,7 @@ exclude = ["games*", "assets*", "*.egg-info"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["procgen2", "cenv", "tests"]
+pythonVersion = "3.11"
