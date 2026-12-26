@@ -1,6 +1,8 @@
 name: Build and test native wheels
 
 on:
+  release:
+    types: [published]
   pull_request:
   push:
     branches: [main]
@@ -59,3 +61,22 @@ jobs:
           name: wheel-${{ matrix.os }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: [sdist, wheel]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
