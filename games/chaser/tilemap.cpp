@@ -262,7 +262,7 @@ void System_Tilemap::render() {
 
             Asset_Texture* tex = &id_to_textures[id];
 
-            gr.render_texture(tex, (Vector2){ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
+            gr.render_texture(tex, Vector2{ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
         }
 }
 

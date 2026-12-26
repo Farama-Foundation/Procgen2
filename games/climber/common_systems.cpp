@@ -59,7 +59,7 @@ void System_Sprite_Render::render(Sprite_Render_Mode mode) {
         float scale = transform.scale * sprite.scale;
 
         // If visible
-        gr.render_texture(sprite.texture, (Vector2){ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
+        gr.render_texture(sprite.texture, Vector2{ (transform.position.x + sprite.position.x) * unit_to_pixels, (transform.position.y + sprite.position.y) * unit_to_pixels }, scale * unit_to_pixels / sprite.texture->width, 1.0f, sprite.flip_x);
     }
 }
 
@@ -291,6 +291,6 @@ void System_Agent::render(int theme) {
 
         Vector2 position{ transform.position.x - 0.5f, transform.position.y - 1.0f };
 
-        gr.render_texture(texture, (Vector2){ position.x * unit_to_pixels, position.y * unit_to_pixels }, transform.scale * unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
+        gr.render_texture(texture, Vector2{ position.x * unit_to_pixels, position.y * unit_to_pixels }, transform.scale * unit_to_pixels / texture->width, 1.0f, !agent.face_forward);
     }
 }

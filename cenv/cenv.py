@@ -3,6 +3,7 @@
 import ctypes
 import os
 import shutil
+import sys
 import tempfile
 from ctypes import (
     CDLL,
@@ -183,6 +184,7 @@ class CEnv(gym.Env):
         os.close(tmp_fd)
 
         # Configure the private copy before cenv_make loads the first textures.
+        self.lib: CDLL | None = None
         try:
             shutil.copy2(lib_file_path, self._tmp_lib_path)
             self.lib = CDLL(self._tmp_lib_path)
@@ -196,7 +198,7 @@ class CEnv(gym.Env):
                 set_root.restype = None
                 set_root(os.path.abspath(asset_root).encode("utf-8"))
         except (OSError, RuntimeError):
-            os.unlink(self._tmp_lib_path)
+            self._release_library()
             raise
 
         # Set up functions for Python
@@ -488,8 +490,16 @@ class CEnv(gym.Env):
         if self.lib is None:
             return
         self.lib.cenv_close()
-        self.lib = None
-        # Remove the per-instance temp copy of the shared library.
+        self._release_library()
+
+    def _release_library(self) -> None:
+        """Release the private DLL before deleting its file on Windows."""
+        lib, self.lib = self.lib, None
+        if sys.platform == "win32" and lib is not None:
+            from _ctypes import FreeLibrary
+
+            FreeLibrary(lib._handle)
+
         try:
             os.unlink(self._tmp_lib_path)
         except OSError:

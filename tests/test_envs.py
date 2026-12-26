@@ -1,4 +1,5 @@
 import pickle
+import tempfile
 from pathlib import Path
 
 import gymnasium as gym
@@ -101,3 +102,12 @@ def test_assets_outside_checkout(tmp_path, monkeypatch):
         obs, _ = env.reset(seed=42)
         assert obs["screen"].any()
         assert Path.cwd() == tmp_path
+
+
+def test_private_library_cleanup(tmp_path, monkeypatch):
+    """Closing an environment must release its private library, even on Windows."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    with gym.make("procgen2/CoinRun-v0") as env:
+        env.reset(seed=42)
+        assert any(tmp_path.iterdir())
+    assert not any(tmp_path.iterdir())

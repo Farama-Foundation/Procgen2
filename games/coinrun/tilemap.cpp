@@ -316,7 +316,7 @@ void System_Tilemap::render(int theme) {
             else if (id == crate)
                 tex = &id_to_textures[id][crate_type_indices[map_height - 1 - y + x * map_height]];
 
-            gr.render_texture(tex, (Vector2){ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
+            gr.render_texture(tex, Vector2{ x * unit_to_pixels, y * unit_to_pixels }, unit_to_pixels / tex->width);
         }
 }
 

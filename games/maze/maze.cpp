@@ -395,7 +395,7 @@ void render_game(bool is_obs) {
     game_zoom = static_cast<float>(width) / (unit_to_pixels * static_cast<float>(tilemap->get_visible_width()));
 
     gr.camera_scale = game_zoom;
-    gr.camera_size = (Vector2){ static_cast<float>(width), static_cast<float>(height) };
+    gr.camera_size = Vector2{ static_cast<float>(width), static_cast<float>(height) };
 
     // Draw background image
     Asset_Texture* background = &background_textures[current_background_index];

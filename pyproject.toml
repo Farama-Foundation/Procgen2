@@ -62,7 +62,12 @@ wheel.cmake = false
 
 [tool.cibuildwheel]
 # Build one py3-none wheel per platform and test it on every supported CPython.
-build = "cp31[1-5]-manylinux_* cp31[1-5]-macosx_arm64"
+build = [
+    "cp31[1-5]-manylinux_*",
+    "cp31[1-5]-macosx_arm64",
+    "cp31[1-5]-win_amd64",
+    "cp31[1-5]-win_arm64",
+]
 archs = ["native"]
 test-requires = ["pytest>=8"]
 test-sources = ["tests"]
