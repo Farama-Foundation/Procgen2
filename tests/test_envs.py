@@ -1,3 +1,5 @@
+import pickle
+
 import gymnasium as gym
 import numpy as np
 import pytest
@@ -73,3 +75,19 @@ def test_closed_environment():
         game.step(game.action_space.sample())
     with pytest.raises(gym.error.ClosedEnvironmentError):
         game.render()
+
+
+def test_reconstructed_environment(env_id):
+    """Replay a seeded trajectory in an independent copy of the game."""
+    with gym.make(env_id, render_mode="single_rgb_array") as env:
+        game = env.unwrapped
+        with pickle.loads(pickle.dumps(game)) as copy:
+            assert copy.render_mode == game.render_mode
+            np.testing.assert_equal(game.reset(seed=49), copy.reset(seed=49))
+            game.action_space.seed(29)
+            for _ in range(10):
+                action = game.action_space.sample()
+                transition = game.step(action)
+                np.testing.assert_equal(transition, copy.step(action))
+                if transition[2] or transition[3]:
+                    break

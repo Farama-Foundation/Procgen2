@@ -57,3 +57,20 @@ pre-commit run --all-files
 
 CI also tests the full development install (`python -m pip install -e '.[dev]'`)
 and compiles all seven games using the root CMake project described above.
+
+## Reproducing an episode
+
+Record the versioned environment ID, constructor options, reset seed and actions.
+Use the same Procgen2 revision, native build, platform and dependency versions.
+Call `env.reset(seed=42)` to seed level generation. If you sample actions, also
+call `env.action_space.seed(29)` before sampling. The action space has its own
+random number generator.
+
+The tests reconstruct each game and check for exact agreement on the initial
+observation and up to ten steps, including pixels, rewards and episode flags.
+Results can differ across platforms or library versions.
+
+The unwrapped Gymnasium environment uses `EzPickle` to save its constructor
+arguments. Loading it creates a fresh game. To resume an episode, reset with
+the original seed and replay the recorded actions. Only load trusted pickle
+data and use the same software versions and assets.
