@@ -1,4 +1,5 @@
 #include "../../cenv/cenv.h"
+#include "../../native/distribution_mode.h"
 
 #include <cmath>
 #include <iostream>
@@ -7,6 +8,7 @@
 #include "common_systems.h"
 
 const int version = 100;
+int distribution_mode = DIST_HARD;
 const bool show_log = false;
 
 // ---------------------- CEnv Interface ----------------------
@@ -56,6 +58,10 @@ std::shared_ptr<System_Agent> agent;
 
 System_Tilemap::Config tilemap_config;
 int current_map_theme = 0;
+
+static void apply_distribution_mode() {
+    tilemap_config.easy_mode = (distribution_mode == DIST_EASY);
+}
 
 // Big list of different background images
 std::vector<std::string> background_names {
@@ -126,6 +132,7 @@ int32_t cenv_get_env_version() {
 }
 
 int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, DIST_HARD);
     if (g_initialized)
         cenv_close();
     g_initialized = true;
@@ -292,12 +299,14 @@ int32_t cenv_make(const char* render_mode, cenv_option* options, int32_t options
         background_textures[i].load(background_names[i]);
 
     // Reset spawns entities while generating map
+    apply_distribution_mode();
     reset();
 
     return 0; // No error
 }
 
 int32_t cenv_reset(cenv_option* options, int32_t options_size) {
+    distribution_mode = parse_distribution_mode(options, options_size, distribution_mode);
     // Parse options
     for (int i = 0; i < options_size; i++) {
         std::string name(options[i].name);
@@ -309,6 +318,7 @@ int32_t cenv_reset(cenv_option* options, int32_t options_size) {
         }
     }
 
+    apply_distribution_mode();
     reset();
 
     render_game(true);
