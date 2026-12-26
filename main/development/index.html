@@ -352,8 +352,36 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="development">
 <h1>Development<a class="headerlink" href="#development" title="Link to this heading">¶</a></h1>
-<section id="building-the-games">
-<h2>Building the games<a class="headerlink" href="#building-the-games" title="Link to this heading">¶</a></h2>
+<section id="installing-a-native-wheel">
+<h2>Installing a native wheel<a class="headerlink" href="#installing-a-native-wheel" title="Link to this heading">¶</a></h2>
+<p>Use Python 3.11 or newer. Download the artifact for Linux x86-64, Linux ARM64
+or macOS Apple silicon from <a class="reference external" href="https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml">the wheel workflow</a>.
+Unzip it and pass the extracted <code class="docutils literal notranslate"><span class="pre">.whl</span></code> file to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span></code>. The
+wheel contains all seven games, their PNG assets and statically linked SDL
+libraries. It uses the C ABI, so all supported Python versions on a platform
+can use the same wheel.</p>
+</section>
+<section id="building-a-wheel-or-installing-from-source">
+<h2>Building a wheel or installing from source<a class="headerlink" href="#building-a-wheel-or-installing-from-source" title="Link to this heading">¶</a></h2>
+<p>With a C and C++14 toolchain installed, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> at the
+repository root to build and install the package. To keep the source archive
+and wheel for later use, run the following commands in a fresh checkout.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>build
+python<span class="w"> </span>-m<span class="w"> </span>build
+</pre></div>
+</div>
+<p>The build backend uses CMake 3.24 or newer. It downloads SDL 3.4.22 and
+SDL_image 3.4.10 and checks their SHA-256 hashes before compiling them.
+For an offline build with the build tools installed, set <code class="docutils literal notranslate"><span class="pre">CMAKE_ARGS</span></code> to
+<code class="docutils literal notranslate"><span class="pre">-DFETCHCONTENT_SOURCE_DIR_SDL3=/path/to/SDL</span> <span class="pre">-DFETCHCONTENT_SOURCE_DIR_SDL3_IMAGE=/path/to/SDL_image</span></code>
+using the corresponding unpacked releases, then run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">build</span> <span class="pre">--no-isolation</span></code>.</p>
+<p>CI builds each platform wheel from the same source archive and runs the full
+suite in isolated environments. To check a local wheel, install it and
+<code class="docutils literal notranslate"><span class="pre">pytest</span></code> into a new virtual environment, leave the checkout and run
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-I</span> <span class="pre">-m</span> <span class="pre">pytest</span> <span class="pre">--import-mode=importlib</span> <span class="pre">/path/to/Procgen2/tests</span></code>.</p>
+</section>
+<section id="developing-individual-games">
+<h2>Developing individual games<a class="headerlink" href="#developing-individual-games" title="Link to this heading">¶</a></h2>
 <p>Use Python 3.11 or newer, a C++14 compiler, <a class="reference external" href="https://cmake.org/">CMake</a> 3.13 or newer,
 <a class="reference external" href="https://www.libsdl.org/">SDL3</a> and <a class="reference external" href="https://github.com/libsdl-org/SDL_image">SDL3_image</a>.
 CI builds the games on Linux (x86-64 and ARM64) and macOS (Apple silicon).</p>
@@ -376,8 +404,9 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </section>
 <section id="loading-a-game-from-python">
 <h2>Loading a game from Python<a class="headerlink" href="#loading-a-game-from-python" title="Link to this heading">¶</a></h2>
-<p>Run Python from the repository root so the games can read <code class="docutils literal notranslate"><span class="pre">assets/</span></code>.
-Importing <code class="docutils literal notranslate"><span class="pre">procgen2</span></code> registers all the games with Gymnasium.</p>
+<p>Importing <code class="docutils literal notranslate"><span class="pre">procgen2</span></code> registers all the games with Gymnasium. The wrappers
+locate textures relative to the installation, so you can start Python in
+any working directory. To test a wheel, leave the checkout first.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">procgen2</span>
 
@@ -494,7 +523,9 @@ data and use the same software versions and assets.</p>
             <div class="toc-tree">
               <ul>
 <li><a class="reference internal" href="#">Development</a><ul>
-<li><a class="reference internal" href="#building-the-games">Building the games</a></li>
+<li><a class="reference internal" href="#installing-a-native-wheel">Installing a native wheel</a></li>
+<li><a class="reference internal" href="#building-a-wheel-or-installing-from-source">Building a wheel or installing from source</a></li>
+<li><a class="reference internal" href="#developing-individual-games">Developing individual games</a></li>
 <li><a class="reference internal" href="#loading-a-game-from-python">Loading a game from Python</a></li>
 <li><a class="reference internal" href="#cenv">CEnv</a></li>
 <li><a class="reference internal" href="#implementing-a-game">Implementing a game</a></li>

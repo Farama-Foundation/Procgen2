@@ -1,6 +1,37 @@
 # Development
 
-## Building the games
+## Installing a native wheel
+
+Use Python 3.11 or newer. Download the artifact for Linux x86-64, Linux ARM64
+or macOS Apple silicon from [the wheel workflow](https://github.com/Farama-Foundation/Procgen2/actions/workflows/wheels.yml).
+Unzip it and pass the extracted `.whl` file to `python -m pip install`. The
+wheel contains all seven games, their PNG assets and statically linked SDL
+libraries. It uses the C ABI, so all supported Python versions on a platform
+can use the same wheel.
+
+## Building a wheel or installing from source
+
+With a C and C++14 toolchain installed, run `python -m pip install .` at the
+repository root to build and install the package. To keep the source archive
+and wheel for later use, run the following commands in a fresh checkout.
+
+```bash
+python -m pip install build
+python -m build
+```
+
+The build backend uses CMake 3.24 or newer. It downloads SDL 3.4.22 and
+SDL_image 3.4.10 and checks their SHA-256 hashes before compiling them.
+For an offline build with the build tools installed, set `CMAKE_ARGS` to
+`-DFETCHCONTENT_SOURCE_DIR_SDL3=/path/to/SDL -DFETCHCONTENT_SOURCE_DIR_SDL3_IMAGE=/path/to/SDL_image`
+using the corresponding unpacked releases, then run `python -m build --no-isolation`.
+
+CI builds each platform wheel from the same source archive and runs the full
+suite in isolated environments. To check a local wheel, install it and
+`pytest` into a new virtual environment, leave the checkout and run
+`python -I -m pytest --import-mode=importlib /path/to/Procgen2/tests`.
+
+## Developing individual games
 
 Use Python 3.11 or newer, a C++14 compiler, [CMake](https://cmake.org/) 3.13 or newer,
 [SDL3](https://www.libsdl.org/) and [SDL3_image](https://github.com/libsdl-org/SDL_image).
@@ -25,8 +56,9 @@ done
 
 ## Loading a game from Python
 
-Run Python from the repository root so the games can read `assets/`.
-Importing `procgen2` registers all the games with Gymnasium.
+Importing `procgen2` registers all the games with Gymnasium. The wrappers
+locate textures relative to the installation, so you can start Python in
+any working directory. To test a wheel, leave the checkout first.
 
 ```python
 import gymnasium as gym
