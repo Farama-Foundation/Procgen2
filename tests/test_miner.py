@@ -16,7 +16,7 @@ def test_miner_modes():
             assert env.observation_space.contains(obs)
             transition = env.step({"action": np.array([7])})
             assert env.observation_space.contains(transition[0])
-            assert np.isfinite(transition[1])
+            assert np.isfinite(float(transition[1]))
             np.testing.assert_equal(env.reset(seed=42)[0], obs)
             if mode == 0:
                 np.testing.assert_equal(easy, obs)
