@@ -18,6 +18,7 @@ public:
     // Required
     void load(const std::string &name);
 
+    void clear();
     ~Asset_Texture();
 };
 
