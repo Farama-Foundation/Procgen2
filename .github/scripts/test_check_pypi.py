@@ -10,6 +10,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 import check_pypi
+from validate_pypi import validate
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 RELEASE = {
@@ -19,6 +20,41 @@ RELEASE = {
     "html_url": "https://github.com/example/project/releases/tag/v1.2.3",
     "author": {"type": "Bot"},
 }
+
+
+class ReleaseTests(unittest.TestCase):
+    """Validate release inputs before granting any publishing permissions."""
+
+    def test_existing_distribution(self):
+        """The existing distribution must advance past its legacy wheel."""
+        for version in ("0.1.0", "0.2.0", "0.10.7", "0.10.7rc1"):
+            with self.subTest(v=version), self.assertRaisesRegex(ValueError, "above"):
+                validate(
+                    {"name": "Procgen2", "version": version},
+                    f"procgen2-{version}.tar.gz",
+                    "procgen2",
+                    f"v{version}",
+                )
+        validate(
+            {"name": "procgen2", "version": "1.0.0rc1"},
+            "procgen2-1.0.0rc1.tar.gz",
+            "procgen2",
+            "v1.0.0rc1",
+        )
+
+    def test_new_distribution(self):
+        """A new distribution may start at 0.2.0 with an underscore in its filename."""
+        project = {"name": "farama-procgen2", "version": "0.2.0"}
+        archive = "farama_procgen2-0.2.0.tar.gz"
+        validate(project, archive, project["name"], "v0.2.0")
+        with self.assertRaisesRegex(ValueError, "Distribution mismatch"):
+            validate(project, archive, "procgen2", "v0.2.0")
+        with self.assertRaisesRegex(ValueError, "Distribution mismatch"):
+            validate(project, "other-0.2.0.tar.gz", project["name"], "v0.2.0")
+        with self.assertRaisesRegex(ValueError, "Version mismatch"):
+            validate(project, archive, project["name"], "v0.1.0")
+        with self.assertRaisesRegex(ValueError, "Version mismatch"):
+            validate(project, "farama_procgen2-0.1.0.tar.gz", project["name"], "v0.2.0")
 
 
 @patch.dict(os.environ, GITHUB_REPOSITORY="example/project")
