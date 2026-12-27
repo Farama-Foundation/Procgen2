@@ -35,12 +35,14 @@ class ReleaseTests(unittest.TestCase):
                     "procgen2",
                     f"v{version}",
                 )
-        validate(
-            {"name": "procgen2", "version": "1.0.0rc1"},
-            "procgen2-1.0.0rc1.tar.gz",
-            "procgen2",
-            "v1.0.0rc1",
-        )
+        for version in ("0.11.0", "1.0.0rc1"):
+            with self.subTest(v=version):
+                validate(
+                    {"name": "procgen2", "version": version},
+                    f"procgen2-{version}.tar.gz",
+                    "procgen2",
+                    f"v{version}",
+                )
 
     def test_new_distribution(self):
         """A new distribution may start at 0.2.0 with an underscore in its filename."""
