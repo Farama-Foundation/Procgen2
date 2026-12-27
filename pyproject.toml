@@ -35,7 +35,7 @@ Issues = "https://github.com/Farama-Foundation/Procgen2/issues"
 [project.optional-dependencies]
 # Extras for interactive rendering / debugging
 viewer = [
-    "opencv-python>=4.5",
+    "opencv-python>=4.10.0.84",
 ]
 # Full dev stack used in CI
 dev = [
