@@ -26,7 +26,7 @@ jobs:
           sphinx-build -W -b markdown -d _build/.doctrees docs _build_md
           (cd _build_md && find . -name '*.md' -exec cp --parents -t ../_build {} +)
       - name: Check the README and generated pages
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        uses: lycheeverse/lychee-action@v2
         with:
           args: >-
             --no-progress --include-fragments --index-files index.html
